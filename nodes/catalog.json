@@ -1,0 +1,12 @@
+{
+  "nodes": [
+    {
+      "id": "s01-diaphragm",
+      "label": "01 S造 柱梁接合部"
+    },
+    {
+      "id": "e02-cladding",
+      "label": "02 角波鋼板 外装納まり"
+    }
+  ]
+}
