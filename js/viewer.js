@@ -59,6 +59,8 @@ async function switchModel(id) {
     orbit.targetTheta = Math.PI * 0.24;
     orbit.targetPhi = Math.PI * 0.35;
     orbit.targetRadius = overviewRadius();
+    orbit.target = new THREE.Vector3(...node.loi.cameraTarget);
+    orbit.targetTarget = new THREE.Vector3(...node.loi.cameraTarget);
     if (!animFrameId) orbit.radius = orbit.targetRadius;
     rebuildScene();
     if (!animFrameId) {
@@ -115,9 +117,11 @@ const orbit = {
   phi: Math.PI * 0.35,
   radius: 6.4,
   target: null,
+  targetTarget: null,
   targetTheta: Math.PI * 0.24,
   targetPhi: Math.PI * 0.35,
   targetRadius: 6.4,
+  dragMode: 'rotate',
   isDragging: false,
   isPointerDown: false,
   lastX: 0,
@@ -252,7 +256,8 @@ function rebuildScene() {
   });
   if (ngVisualGroup) rootGroup.add(ngVisualGroup);
   if (Object.keys(partGroups).length !== model.parts.length) throw new Error('Incomplete part registration');
-  orbit.target = new THREE.Vector3(...model.cameraTarget);
+  if (!orbit.target) orbit.target = new THREE.Vector3(...model.cameraTarget);
+  if (!orbit.targetTarget) orbit.targetTarget = new THREE.Vector3(...model.cameraTarget);
   applyTransformStates();
   renderUI();
 }
@@ -514,17 +519,66 @@ function bindViewportEvents() {
     return rect;
   }
 
+  const panRight = new THREE.Vector3();
+  const panUp = new THREE.Vector3();
+  const activePointers = new Map();
+  let lastPinchDist = 0;
+
+  function applyPan(dx, dy) {
+    if (!orbit.targetTarget || !camera) return;
+    camera.updateMatrixWorld();
+    panRight.setFromMatrixColumn(camera.matrixWorld, 0);
+    panUp.setFromMatrixColumn(camera.matrixWorld, 1);
+    const panScale = orbit.radius * 0.00145;
+    orbit.targetTarget.addScaledVector(panRight, -dx * panScale);
+    orbit.targetTarget.addScaledVector(panUp, dy * panScale);
+    orbit.targetTarget.x = Math.max(-4.5, Math.min(4.5, orbit.targetTarget.x));
+    orbit.targetTarget.y = Math.max(-4.5, Math.min(4.5, orbit.targetTarget.y));
+    orbit.targetTarget.z = Math.max(-4.5, Math.min(4.5, orbit.targetTarget.z));
+  }
+
   canvas.addEventListener('pointerdown', function (e) {
+    activePointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
     orbit.isPointerDown = true;
     orbit.isDragging = true;
+    orbit.dragMode = (e.button === 2 || e.button === 1 || (e.button === 0 && e.shiftKey)) ? 'pan' : 'rotate';
     orbit.lastX = e.clientX;
     orbit.lastY = e.clientY;
     orbit.movedDist = 0;
+    if (activePointers.size === 2) {
+      const pts = Array.from(activePointers.values());
+      lastPinchDist = Math.hypot(pts[1].x - pts[0].x, pts[1].y - pts[0].y);
+    }
+    canvas.style.cursor = orbit.dragMode === 'pan' ? 'move' : 'grabbing';
     canvas.setPointerCapture(e.pointerId);
   });
 
   canvas.addEventListener('pointermove', function (e) {
     const rect = setPointer(e);
+
+    if (activePointers.has(e.pointerId)) {
+      const prev = activePointers.get(e.pointerId);
+      if (activePointers.size === 2) {
+        const prevPts = Array.from(activePointers.values());
+        const prevCx = (prevPts[0].x + prevPts[1].x) * 0.5;
+        const prevCy = (prevPts[0].y + prevPts[1].y) * 0.5;
+        activePointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+        const curPts = Array.from(activePointers.values());
+        const curCx = (curPts[0].x + curPts[1].x) * 0.5;
+        const curCy = (curPts[0].y + curPts[1].y) * 0.5;
+        const curDist = Math.hypot(curPts[1].x - curPts[0].x, curPts[1].y - curPts[0].y);
+        applyPan(curCx - prevCx, curCy - prevCy);
+        if (lastPinchDist > 0) {
+          orbit.targetRadius = Math.max(1.25, Math.min(12.0, orbit.targetRadius - (curDist - lastPinchDist) * 0.012));
+        }
+        lastPinchDist = curDist;
+        orbit.movedDist += 10;
+        tooltip.classList.add('hidden');
+        return;
+      }
+      prev.x = e.clientX;
+      prev.y = e.clientY;
+    }
 
     if (orbit.isDragging) {
       const dx = e.clientX - orbit.lastX;
@@ -532,8 +586,13 @@ function bindViewportEvents() {
       orbit.movedDist += Math.hypot(dx, dy);
       orbit.lastX = e.clientX;
       orbit.lastY = e.clientY;
-      orbit.targetTheta -= dx * 0.0085;
-      orbit.targetPhi = Math.max(0.14, Math.min(Math.PI - 0.16, orbit.targetPhi - dy * 0.0085));
+      if (orbit.dragMode === 'pan' || e.shiftKey) {
+        applyPan(dx, dy);
+        canvas.style.cursor = 'move';
+      } else {
+        orbit.targetTheta -= dx * 0.0085;
+        orbit.targetPhi = Math.max(0.14, Math.min(Math.PI - 0.16, orbit.targetPhi - dy * 0.0085));
+      }
       tooltip.classList.add('hidden');
       return;
     }
@@ -567,12 +626,19 @@ function bindViewportEvents() {
         renderUI();
       }
     }
-    orbit.isDragging = false;
-    orbit.isPointerDown = false;
+    activePointers.delete(e.pointerId);
+    if (activePointers.size < 2) lastPinchDist = 0;
+    if (activePointers.size === 0) {
+      orbit.isDragging = false;
+      orbit.isPointerDown = false;
+      canvas.style.cursor = 'grab';
+    }
     try { canvas.releasePointerCapture(e.pointerId); } catch (_) {}
   });
 
   function clearPointer() {
+    activePointers.clear();
+    lastPinchDist = 0;
     orbit.isDragging = false;
     orbit.isPointerDown = false;
     hoveredPartId = null;
@@ -584,7 +650,7 @@ function bindViewportEvents() {
 
   canvas.addEventListener('wheel', function (e) {
     e.preventDefault();
-    orbit.targetRadius = Math.max(2.6, Math.min(11.5, orbit.targetRadius + e.deltaY * 0.0045));
+    orbit.targetRadius = Math.max(1.25, Math.min(12.0, orbit.targetRadius + e.deltaY * 0.0045));
   }, { passive: false });
 }
 
@@ -612,6 +678,7 @@ function startLoop() {
     orbit.theta += (orbit.targetTheta - orbit.theta) * 0.12;
     orbit.phi += (orbit.targetPhi - orbit.phi) * 0.12;
     orbit.radius += (orbit.targetRadius - orbit.radius) * 0.12;
+    if (orbit.target && orbit.targetTarget) orbit.target.lerp(orbit.targetTarget, 0.16);
 
     camera.position.set(
       orbit.target.x + orbit.radius * Math.sin(orbit.phi) * Math.sin(orbit.theta),
@@ -705,24 +772,27 @@ function bindUIEvents() {
     renderUI();
   });
 
+  function resetTarget() {
+    if (orbit.targetTarget && model?.cameraTarget) orbit.targetTarget.set(...model.cameraTarget);
+  }
   // Camera Presets
   document.getElementById('cam-iso').addEventListener('click', function () {
-    orbit.targetTheta = Math.PI * 0.24; orbit.targetPhi = Math.PI * 0.35; orbit.targetRadius = overviewRadius();
+    resetTarget(); orbit.targetTheta = Math.PI * 0.24; orbit.targetPhi = Math.PI * 0.35; orbit.targetRadius = overviewRadius();
   });
   document.getElementById('cam-front').addEventListener('click', function () {
-    orbit.targetTheta = 0; orbit.targetPhi = Math.PI * 0.5; orbit.targetRadius = 5.4;
+    resetTarget(); orbit.targetTheta = 0; orbit.targetPhi = Math.PI * 0.5; orbit.targetRadius = 5.4;
   });
   document.getElementById('cam-side').addEventListener('click', function () {
-    orbit.targetTheta = Math.PI * 0.5; orbit.targetPhi = Math.PI * 0.5; orbit.targetRadius = 5.4;
+    resetTarget(); orbit.targetTheta = Math.PI * 0.5; orbit.targetPhi = Math.PI * 0.5; orbit.targetRadius = 5.4;
   });
   document.getElementById('cam-top').addEventListener('click', function () {
-    orbit.targetTheta = Math.PI * 0.24; orbit.targetPhi = 0.2; orbit.targetRadius = 6.5;
+    resetTarget(); orbit.targetTheta = Math.PI * 0.24; orbit.targetPhi = 0.2; orbit.targetRadius = 6.5;
   });
   document.getElementById('cam-detail').addEventListener('click', function () {
-    orbit.targetTheta = Math.PI * 0.16; orbit.targetPhi = Math.PI * 0.44; orbit.targetRadius = 3.35;
+    resetTarget(); orbit.targetTheta = Math.PI * 0.16; orbit.targetPhi = Math.PI * 0.44; orbit.targetRadius = 2.6;
   });
   document.getElementById('cam-reset').addEventListener('click', function () {
-    orbit.targetTheta = Math.PI * 0.24; orbit.targetPhi = Math.PI * 0.35; orbit.targetRadius = overviewRadius();
+    resetTarget(); orbit.targetTheta = Math.PI * 0.24; orbit.targetPhi = Math.PI * 0.35; orbit.targetRadius = overviewRadius();
   });
 
 }

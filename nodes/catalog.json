@@ -7,6 +7,10 @@
     {
       "id": "e02-cladding",
       "label": "02 角波鋼板 外装納まり"
+    },
+    {
+      "id": "i03-lgs-wall",
+      "label": "03 LGS 壁（上下固定）"
     }
   ]
 }
