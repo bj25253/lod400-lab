@@ -77,14 +77,6 @@
             <h1 id="scene-title" class="text-sm sm:text-base font-bold text-white mt-1"></h1>
             <p id="scene-subtitle" class="text-[11px] text-slate-400 mt-0.5"></p>
           </div>
-
-          <div id="ng-banner" class="hidden pointer-events-auto bg-rose-950/90 backdrop-blur-md border border-rose-500/60 rounded-xl px-3.5 py-2.5 shadow-lg max-w-sm">
-            <div class="flex items-center gap-1.5 text-rose-300 font-semibold text-xs">
-              <i data-lucide="alert-triangle" class="w-4 h-4 shrink-0"></i>
-              <span id="ng-title"></span>
-            </div>
-            <p id="ng-desc" class="text-[11px] text-rose-100/90 mt-1 leading-relaxed"></p>
-          </div>
         </div>
 
         <!-- Top-Right Render Mode Pill (PBR / Teaching / X-Ray) -->
@@ -131,18 +123,9 @@
           <div class="flex items-center justify-between">
             <h2 class="text-xs font-semibold uppercase tracking-wider text-slate-300 flex items-center gap-1.5">
               <i data-lucide="sliders-horizontal" class="w-3.5 h-3.5 text-sky-400"></i>
-              分解・断面・レンダリング制御
+              断面・レンダリング制御
             </h2>
             <button id="btn-reset-controls" type="button" class="text-[11px] text-sky-400 hover:text-sky-300 transition-colors">初期化</button>
-          </div>
-
-          <!-- Exploded View Slider -->
-          <div class="space-y-1.5">
-            <div class="flex items-center justify-between text-xs">
-              <span class="text-slate-300 font-medium">分解ビュー（爆発図）</span>
-              <span id="explode-val" class="font-mono-tech text-sky-400">0%</span>
-            </div>
-            <input aria-label="分解ビュー" id="slider-explode" type="range" min="0" max="100" value="0" class="w-full" />
           </div>
 
           <!-- Section Clipping Plane Slider + Axis Selector -->
@@ -161,13 +144,9 @@
             <input aria-label="断面 Box" id="slider-clip" type="range" min="0" max="100" value="100" class="w-full" />
           </div>
 
-          <!-- NG Comparison & Render Mode Toggle -->
-          <div class="grid grid-cols-2 gap-2 pt-0.5">
-            <button id="btn-toggle-ng" type="button" class="flex items-center justify-center gap-1.5 px-3 py-2 rounded-lg text-xs font-medium bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 transition-all">
-              <i data-lucide="git-compare" class="w-3.5 h-3.5 text-rose-400"></i>
-              <span id="ng-btn-label">NG施工例を比較</span>
-            </button>
-            <button id="btn-toggle-style" type="button" class="flex items-center justify-center gap-1.5 px-3 py-2 rounded-lg text-xs font-medium bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 transition-all">
+          <!-- Render Mode Toggle -->
+          <div class="pt-0.5">
+            <button id="btn-toggle-style" type="button" class="w-full flex items-center justify-center gap-1.5 px-3 py-2 rounded-lg text-xs font-medium bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 transition-all">
               <i data-lucide="sparkles" class="w-3.5 h-3.5 text-sky-400"></i>
               <span id="style-btn-label">PBR リアル鋼材</span>
             </button>

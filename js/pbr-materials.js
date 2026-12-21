@@ -137,9 +137,10 @@ export function materialFactory(state, clipPlane) {
 
     if (isTeach) {
       return new THREE.MeshStandardMaterial({
-        color: teachColor,
-        metalness: 0.3,
-        roughness: 0.42,
+        color: opts.map ? 0xffffff : teachColor,
+        map: opts.map || null,
+        metalness: opts.map ? 0.05 : 0.3,
+        roughness: opts.map ? 0.88 : 0.42,
         transparent: true,
         opacity: 1.0,
         side: THREE.DoubleSide,
@@ -155,8 +156,9 @@ export function materialFactory(state, clipPlane) {
       side: THREE.DoubleSide,
       clippingPlanes: [clipPlane],
       clipShadows: true,
-      envMapIntensity: 1.15
+      envMapIntensity: opts.map ? 0.45 : 1.15
     };
+    if (opts.map) base.map = opts.map;
 
     if (role === 'primer') {
       if (state.steelFinish === 'raw') {

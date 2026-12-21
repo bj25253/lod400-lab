@@ -5,12 +5,28 @@
       "label": "01 S造 柱梁接合部"
     },
     {
-      "id": "e02-cladding",
-      "label": "02 角波鋼板 外装納まり"
+      "id": "i02-lgs-wall",
+      "label": "02 LGS 壁（上下固定）"
     },
     {
-      "id": "i03-lgs-wall",
-      "label": "03 LGS 壁（上下固定）"
+      "id": "s03-deck-beam",
+      "label": "03 QLデッキ×大梁"
+    },
+    {
+      "id": "i04-lgs-step",
+      "label": "04 LGS 壁×RC床段差"
+    },
+    {
+      "id": "i05-floor-finish",
+      "label": "05 床仕上げ（5仕様）"
+    },
+    {
+      "id": "s06-rc-fg-beam",
+      "label": "06 RC基礎外周梁"
+    },
+    {
+      "id": "i07-ceiling",
+      "label": "07 天井下地・仕上げ（3仕様）"
     }
   ]
 }

@@ -16,8 +16,8 @@ function validateLOI(data) {
   const ids = new Set(data.parts.map(p => p.partId));
   const specs = new Set(data.specs.map(s => s.id));
   if (!ids.size || ids.size !== data.parts.length || !specs.has(data.defaultSpec) ||
-      specs.size !== data.specs.length || !data.parts.every(p => p.partId && p.explodeVec?.length === 3) ||
-      !data.ngOmit.every(id => ids.has(id)) || data.cameraTarget?.length !== 3) {
+      specs.size !== data.specs.length || !data.parts.every(p => p.partId) ||
+      data.cameraTarget?.length !== 3) {
     throw new Error('Invalid LOI: ' + data.code);
   }
   return data;
@@ -54,7 +54,6 @@ async function switchModel(id) {
     state.clipValue = 1;
     state.ngMode = false;
     state.layerStates = Object.create(null);
-    document.getElementById('slider-explode').value = '0';
     document.getElementById('slider-clip').value = '100';
     orbit.targetTheta = Math.PI * 0.24;
     orbit.targetPhi = Math.PI * 0.35;
@@ -217,10 +216,13 @@ function clearRoot() {
   const resources = new Set();
   rootGroup.traverse(obj => {
     if (obj.geometry) resources.add(obj.geometry);
-    if (obj.material) resources.add(obj.material);
+    if (obj.material) {
+      const mats = Array.isArray(obj.material) ? obj.material : [obj.material];
+      mats.forEach(m => { if (m && typeof m.dispose === 'function') resources.add(m); });
+    }
   });
   rootGroup.clear();
-  resources.forEach(resource => resource.dispose());
+  resources.forEach(resource => { if (typeof resource.dispose === 'function') resource.dispose(); });
   partGroups = Object.create(null);
   hoveredPartId = null;
   tooltip.classList.add('hidden');
@@ -234,7 +236,7 @@ function registerPart(partId, group) {
   group.traverse(child => {
     if (!child.isMesh) return;
     child.userData.partId = partId;
-    child.userData.baseOpacity = child.material.opacity;
+    child.userData.baseOpacity = Array.isArray(child.material) ? (child.material[0]?.opacity ?? 1) : child.material.opacity;
     child.castShadow = child.receiveShadow = true;
     meshes.push(child);
   });
@@ -245,7 +247,7 @@ function registerPart(partId, group) {
 function rebuildScene() {
   clearRoot();
   const { loi, buildModel } = activeNode;
-  const spec = loi.specs.find(s => s.id === state.specId);
+  const spec = loi.specs.find(s => s.id === state.specId) || loi.specs[0];
   // Apply specification overrides to the view, keeping the cached LOI immutable.
   model = {
     ...loi,
@@ -284,39 +286,45 @@ function applyTransformStates() {
     const entry = partGroups[part.partId];
     if (!entry) return;
 
-    const ev = part.explodeVec;
-    entry.group.position.set(
-      entry.basePos.x + ev[0] * state.explode,
-      entry.basePos.y + ev[1] * state.explode,
-      entry.basePos.z + ev[2] * state.explode
-    );
+    entry.group.position.copy(entry.basePos);
 
     const ls = state.layerStates[part.partId] || 'visible';
-    const ngOmit = state.ngMode && model.ngOmit.includes(part.partId);
-    entry.group.visible = (ls !== 'hidden') && !ngOmit;
+    entry.group.visible = (ls !== 'hidden');
 
     const isSelected = state.selectedPartId === part.partId;
     const isHovered = hoveredPartId === part.partId;
 
     entry.meshes.forEach(function (m) {
       if (!m.material) return;
-      m.material.opacity = m.userData.baseOpacity * (ls === 'ghost' ? 0.2 : 1);
-      m.material.depthWrite = !isXray && ls !== 'ghost';
-      if (isSelected) {
-        m.material.emissive.setHex(0x0284c7);
-        m.material.emissiveIntensity = 0.34;
-      } else if (isHovered) {
-        m.material.emissive.setHex(0x38bdf8);
-        m.material.emissiveIntensity = 0.2;
-      } else {
-        m.material.emissive.setHex(0x000000);
-        m.material.emissiveIntensity = 0;
-      }
+      const mats = Array.isArray(m.material) ? m.material : [m.material];
+      mats.forEach(function (mat) {
+        if (!mat) return;
+        const finalOpacity = m.userData.baseOpacity * (ls === 'ghost' ? 0.2 : 1);
+        mat.opacity = finalOpacity;
+        const needTrans = isXray || ls === 'ghost' || finalOpacity < 0.99;
+        if (mat.transparent !== needTrans) {
+          mat.transparent = needTrans;
+          mat.needsUpdate = true;
+        }
+        mat.depthWrite = !needTrans;
+        if (mat.emissive) {
+          if (isSelected) {
+            mat.emissive.setHex(0x0284c7);
+            mat.emissiveIntensity = 0.34;
+          } else if (isHovered) {
+            mat.emissive.setHex(0x38bdf8);
+            mat.emissiveIntensity = 0.2;
+          } else {
+            mat.emissive.setHex(0x000000);
+            mat.emissiveIntensity = 0;
+          }
+        }
+      });
     });
   });
 
   if (ngVisualGroup) {
-    ngVisualGroup.visible = state.ngMode;
+    ngVisualGroup.visible = false;
   }
 }
 
@@ -377,24 +385,7 @@ function renderUI() {
   document.getElementById('scene-title').textContent = model.title;
   document.getElementById('scene-subtitle').textContent = model.subtitle;
 
-  // NG banner
-  const ngBanner = document.getElementById('ng-banner');
-  const ngBtn = document.getElementById('btn-toggle-ng');
-  const ngLabel = document.getElementById('ng-btn-label');
-  if (state.ngMode) {
-    ngBanner.classList.remove('hidden');
-    document.getElementById('ng-title').textContent = model.ngTitle;
-    document.getElementById('ng-desc').textContent = model.ngDesc;
-    ngBtn.className = 'flex items-center justify-center gap-1.5 px-3 py-2 rounded-lg text-xs font-medium bg-rose-500/20 text-rose-200 border border-rose-500/60 transition-all';
-    ngLabel.textContent = '正常納まりに戻す';
-  } else {
-    ngBanner.classList.add('hidden');
-    ngBtn.className = 'flex items-center justify-center gap-1.5 px-3 py-2 rounded-lg text-xs font-medium bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 transition-all';
-    ngLabel.textContent = 'NG施工例を比較';
-  }
-
   // Sliders readout
-  document.getElementById('explode-val').textContent = Math.round(state.explode * 100) + '%';
   document.getElementById('clip-val').textContent = state.clipValue >= 0.99 ? 'OFF' : state.clipAxis.toUpperCase() + '軸 ' + Math.round((1 - state.clipValue) * 100) + '%';
 
   // Spec options
@@ -580,6 +571,11 @@ function bindViewportEvents() {
       prev.y = e.clientY;
     }
 
+    if (orbit.isDragging && e.pointerType === 'mouse' && e.buttons === 0) {
+      clearPointer();
+      return;
+    }
+
     if (orbit.isDragging) {
       const dx = e.clientX - orbit.lastX;
       const dy = e.clientY - orbit.lastY;
@@ -617,7 +613,17 @@ function bindViewportEvents() {
   });
 
   canvas.addEventListener('pointerup', function (e) {
-    if (e.button === 0 && orbit.isPointerDown && orbit.movedDist < 6) {
+    const wasClick = (e.button === 0 && orbit.isPointerDown && orbit.movedDist < 6);
+    activePointers.delete(e.pointerId);
+    if (activePointers.size < 2) lastPinchDist = 0;
+    if (activePointers.size === 0 || e.pointerType === 'mouse') {
+      activePointers.clear();
+      orbit.isDragging = false;
+      orbit.isPointerDown = false;
+      canvas.style.cursor = 'grab';
+    }
+    try { canvas.releasePointerCapture(e.pointerId); } catch (_) {}
+    if (wasClick) {
       setPointer(e);
       const hitId = pickPartAtPointer();
       if (hitId) {
@@ -626,14 +632,6 @@ function bindViewportEvents() {
         renderUI();
       }
     }
-    activePointers.delete(e.pointerId);
-    if (activePointers.size < 2) lastPinchDist = 0;
-    if (activePointers.size === 0) {
-      orbit.isDragging = false;
-      orbit.isPointerDown = false;
-      canvas.style.cursor = 'grab';
-    }
-    try { canvas.releasePointerCapture(e.pointerId); } catch (_) {}
   });
 
   function clearPointer() {
@@ -641,12 +639,17 @@ function bindViewportEvents() {
     lastPinchDist = 0;
     orbit.isDragging = false;
     orbit.isPointerDown = false;
+    canvas.style.cursor = 'grab';
     hoveredPartId = null;
     tooltip.classList.add('hidden');
     applyTransformStates();
   }
   canvas.addEventListener('pointerleave', clearPointer);
   canvas.addEventListener('pointercancel', clearPointer);
+  window.addEventListener('pointerup', function () {
+    if (orbit.isDragging || orbit.isPointerDown) clearPointer();
+  });
+  window.addEventListener('blur', clearPointer);
 
   canvas.addEventListener('wheel', function (e) {
     e.preventDefault();
@@ -737,29 +740,16 @@ function bindUIEvents() {
     });
   });
 
-  document.getElementById('slider-explode').addEventListener('input', function (e) {
-    state.explode = Number(e.target.value) / 100;
-    document.getElementById('explode-val').textContent = e.target.value + '%';
-    applyTransformStates();
-  });
-
   document.getElementById('slider-clip').addEventListener('input', function (e) {
     state.clipValue = Number(e.target.value) / 100;
     document.getElementById('clip-val').textContent = state.clipValue >= 0.99 ? 'OFF' : state.clipAxis.toUpperCase() + '軸 ' + Math.round((1 - state.clipValue) * 100) + '%';
     applyTransformStates();
   });
 
-  document.getElementById('btn-toggle-ng').addEventListener('click', function () {
-    state.ngMode = !state.ngMode;
-    applyTransformStates();
-    renderUI();
-  });
-
   document.getElementById('btn-reset-controls').addEventListener('click', function () {
     state.explode = 0;
     state.clipValue = 1;
     state.ngMode = false;
-    document.getElementById('slider-explode').value = '0';
     document.getElementById('slider-clip').value = '100';
     Object.keys(state.layerStates).forEach(function (k) { state.layerStates[k] = 'visible'; });
     applyTransformStates();
