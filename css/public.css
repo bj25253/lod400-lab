@@ -1095,3 +1095,22 @@ a {
 .pub-footer-links a:hover {
   color: var(--accent-blue);
 }
+
+/* Public model gallery */
+.pub-hero .pub-search-box{margin:20px 0}
+.pub-hero-grid>*{min-width:0}
+.pub-hero .pub-search-results-pop{z-index:35}
+.tour-tools{display:flex;align-items:center;gap:10px;font-size:11px;color:#475569;margin-left:auto}
+#tour-toggle{font:inherit;font-weight:600;color:#1d4ed8;border:1px solid #cbd5e1;background:white;border-radius:6px;padding:7px 9px;cursor:pointer}
+.pub-update-row:hover .pub-update-title,.pub-update-row:focus-visible .pub-update-title{color:#1d4ed8;text-decoration:underline}
+@media(min-width:1024px){
+ .pub-hero-grid{grid-template-columns:minmax(0,2fr) minmax(0,3fr);gap:32px}
+ .hero-stage-viewport{height:clamp(420px,35vw,535px)}
+ .pub-hero-title{font-size:clamp(32px,3vw,43px)}
+}
+@media(max-width:600px){
+ .hero-stage-tabs{display:grid;grid-template-columns:repeat(3,1fr);width:100%}
+ .hero-stage-tab{font-size:11px;padding:8px 3px;white-space:normal}
+ .hero-stage-foot{flex-wrap:wrap}
+ .pub-hero-actions .pub-btn{padding-inline:12px}
+}

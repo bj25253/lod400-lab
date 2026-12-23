@@ -59,13 +59,22 @@
           <h1 class="pub-hero-title">
             建築の納まりを、<br />もっと立体的に。
           </h1>
-          <p class="pub-hero-lead">3Dモデルと断面図で学ぶ建築施工ディテール。</p>
-          <p class="pub-hero-desc">
-            設計者・施工管理者・BIM担当者・建築学生のために、日本の建築施工納まりを3Dモデルと2D断面図で整理した独立・無料・非営利の技術図鑑です。
-          </p>
+          <p class="pub-hero-lead">回して、切って、断面図と見比べる。</p>
+          <p class="pub-hero-desc">図面だけでは分かりにくい部材の取り合いを、3Dで確認できます。登録不要・無料。</p>
+        <div class="pub-search-box">
+          <form id="home-search-form" class="pub-search-form" role="search">
+            <div class="pub-search-input-wrap">
+              <input id="home-search-input" type="search" class="pub-search-input" placeholder="キーワード・部材名・納まり番号から検索" autocomplete="off" aria-label="納まり検索" />
+              <button id="home-search-clear" type="button" class="pub-search-clear" aria-label="検索語をクリア">×</button>
+            </div>
+            <button type="submit" class="pub-btn pub-btn-primary">検索</button>
+          </form>
+          <div id="home-search-pop" class="pub-search-results-pop" role="listbox" aria-label="検索候補"></div>
+        </div>
+
           <div class="pub-hero-actions">
-            <a href="./catalog.html" data-open-catalog class="pub-btn pub-btn-primary">納まりを探す</a>
-            <a id="hero-cta-3d" href="./viewer.html?node=s01-diaphragm" class="pub-btn pub-btn-secondary">3Dモデルを見る</a>
+            <a href="./catalog.html" data-open-catalog class="pub-btn pub-btn-primary">一覧から探す</a>
+            <a id="hero-cta-3d" href="./viewer.html?node=s07-steel-stair" class="pub-btn pub-btn-secondary">この納まりを開く</a>
           </div>
           <div class="pub-hero-stats" aria-label="収録データ概要">
             <div class="pub-stat-item">
@@ -86,22 +95,22 @@
         <!-- Single Live 3D Hero Stage (with automatic 2D CAD SVG fallback) -->
         <div class="hero-stage-card">
           <div class="hero-stage-bar">
-            <div id="hero-stage-tabs" class="hero-stage-tabs" role="tablist" aria-label="注目モデル切替"></div>
-            <span class="arch-mono" style="font-size:11px;color:#64748b">LIVE 3D</span>
+            <div id="hero-stage-tabs" class="hero-stage-tabs" role="group" aria-label="注目モデル切替"></div>
+            <div class="tour-tools"><span id="tour-format">読込中</span><button type="button" id="tour-toggle">自動切替を停止</button></div>
           </div>
           <div id="hero-stage-viewport" class="hero-stage-viewport">
             <canvas aria-label="建築納まり3Dプレビュー"></canvas>
             <div id="hero-stage-fallback" class="hero-stage-fallback">
-              <img src="./assets/thumbs/s01-diaphragm.svg" alt="建築納まり2D断面図" />
+              <img src="./assets/thumbs/s07-steel-stair.svg" alt="建築納まり2D断面図" />
             </div>
             <div id="hero-stage-hint" class="hero-stage-hint">ドラッグで360°回転プレビュー</div>
           </div>
           <div class="hero-stage-foot">
             <div class="hero-stage-meta">
-              <span id="hero-stage-code" class="arch-code-chip" style="color:#0369a1;background:#f0f9ff;border-color:#bae6fd">S-01</span>
-              <span id="hero-stage-name" class="hero-stage-name">鉄骨柱梁接合部（通しダイアフラム）</span>
+              <span id="hero-stage-code" class="arch-code-chip" style="color:#0369a1;background:#f0f9ff;border-color:#bae6fd">S-07</span>
+              <span id="hero-stage-name" class="hero-stage-name">S造 現場鉄骨階段</span>
             </div>
-            <a id="hero-stage-open" href="./viewer.html?node=s01-diaphragm" class="hero-stage-open">ビューアで詳細を見る →</a>
+            <a id="hero-stage-open" href="./viewer.html?node=s07-steel-stair" class="hero-stage-open">ビューアで詳細を見る →</a>
           </div>
         </div>
       </div>
@@ -112,21 +121,10 @@
       <div class="arch-container">
         <div class="pub-section-head">
           <div>
-            <div class="pub-section-kicker">SEARCH &amp; DISCIPLINES</div>
-            <h2 class="pub-section-title">納まりを探す</h2>
+            <div class="pub-section-kicker">DISCIPLINES</div>
+            <h2 class="pub-section-title">分野から探す</h2>
           </div>
           <a href="./catalog.html" data-open-catalog class="pub-section-link">すべての納まりを見る →</a>
-        </div>
-
-        <div class="pub-search-box">
-          <form id="home-search-form" class="pub-search-form" role="search">
-            <div class="pub-search-input-wrap">
-              <input id="home-search-input" type="search" class="pub-search-input" placeholder="キーワード・部材名・納まり番号から検索" autocomplete="off" aria-label="納まり検索" />
-              <button id="home-search-clear" type="button" class="pub-search-clear" aria-label="検索語をクリア">×</button>
-            </div>
-            <button type="submit" class="pub-btn pub-btn-primary">検索</button>
-          </form>
-          <div id="home-search-pop" class="pub-search-results-pop" role="listbox" aria-label="検索候補"></div>
         </div>
 
         <div id="home-category-grid" class="pub-cat-grid"></div>

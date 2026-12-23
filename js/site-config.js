@@ -11,10 +11,10 @@ export const SITE_CONFIG = {
     '建築の納まりを、',
     'もっと立体的に。'
   ],
-  heroLead: '3Dモデルと断面図で学ぶ建築施工ディテール。',
-  heroDescription: '設計者・施工管理者・BIM担当者・建築学生のために、日本の建築納まりを3Dモデルと2D断面図で整理した無料・非営利の技術図鑑です。',
+  heroLead: '回して、切って、断面図と見比べる。',
+  heroDescription: '図面だけでは分かりにくい部材の取り合いを、3Dで確認できます。登録不要・無料。',
   searchPlaceholder: 'キーワード・部材名・納まり番号から検索',
-  heroFeaturedNodeIds: ['s01-diaphragm', 's07-steel-stair', 'x02-lgs-slab-head'],
+  heroFeaturedNodeIds: ['s07-steel-stair', 'x02-lgs-slab-head', 's01-diaphragm'],
   representativeNodeIds: [
     's01-diaphragm',
     's07-steel-stair',
@@ -26,24 +26,15 @@ export const SITE_CONFIG = {
     'x02-lgs-slab-head'
   ],
   updates: [
-    {
-      date: '2026.12',
-      tag: 'v51.1',
-      title: '公開トップページ・納まり一覧ディレクトリを公開設計',
-      detail: 'キーワード検索（全角・半角NFKC正規化対応）・4専門分類（S/E/I/X）フィルター・実断面図サムネイル・3Dプレビュー舞台およびビューア連携ナビゲーションを整備しました。'
-    },
-    {
-      date: '2026.12',
-      tag: 'v50',
-      title: 'ビューアコアのモジュール化とディープリンク対応',
-      detail: 'ノード・仕様・2D/3D表示状態をURLでそのまま共有できるディープリンクとWebGL非対応時の2D自動切替を実装しました。'
-    },
-    {
-      date: '2026.12',
-      tag: 'v48',
-      title: '全16納まり・59仕様の3Dモデル＆2D断面図を収録',
-      detail: '構造躯体（S）・外装防水（E）・内装仕上（I）・異工種設備取合い（X）の4分野で統一ハッチング基準の断面図を整備しました。'
-    }
+    { date: '2026.12', tag: 'X-02', node: 'x02-lgs-slab-head',
+      title: 'LGS壁の上端はどう固定する？',
+      detail: 'スラブ直留めから梁下の先行ピースまで、7仕様の納まりを切り替えて確認できます。' },
+    { date: '2026.12', tag: 'S-07', node: 's07-steel-stair',
+      title: '鉄骨階段の踏板とささら桁を3仕様で見比べる',
+      detail: 'ささら桁と土間、柱の位置関係を断面図と平面図で確認できます。' },
+    { date: '2026.12', tag: 'E-03', node: 'e03-roof-parapet',
+      title: '屋上パラペットの防水納まりを公開しました',
+      detail: 'アスファルト防水・シート防水・ウレタン防水の立上りと笠木の取り合いを確認できます。' }
   ],
   aboutPoints: [
     {
@@ -148,10 +139,16 @@ export function matchesNodeQuery(node, rawQuery) {
     node.sub,
     node.groupCode,
     node.groupLabel,
-    node.groupSubtitle,
+
     ...(Array.isArray(node.tags) ? node.tags : [])
   ].filter(Boolean).join(' '));
-  return tokens.every(tok => haystack.includes(tok));
+  const aliases = { '軽鉄':'lgs', '軽量鉄骨下地':'lgs', '鉄筋コンクリート':'rc', 'デッキプレート':'デッキ' };
+  return tokens.every(tok => {
+    if (['rc','rc造','鉄筋コンクリート'].includes(tok)) {
+      return /rc|鉄筋コンクリート/.test(normalizeSearchText([node.label, node.sub].join(' ')));
+    }
+    return haystack.includes(tok) || (Object.prototype.hasOwnProperty.call(aliases, tok) && haystack.includes(aliases[tok]));
+  });
 }
 
 export function buildViewerUrl({ node, spec, view, capture } = {}) {

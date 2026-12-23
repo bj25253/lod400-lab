@@ -148,8 +148,10 @@ function createHero3DStage(viewportEl, fallbackEl, hintEl, options = {}) {
   let lastX = 0;
   let lastY = 0;
   let userInteracted = false;
+  const format = document.getElementById('tour-format');
 
   function showFallback(node, reasonText) {
+    if (format) format.textContent = '2D 断面図';
     if (fallbackEl) {
       fallbackEl.classList.add('is-visible');
       const img = fallbackEl.querySelector('img');
@@ -162,6 +164,7 @@ function createHero3DStage(viewportEl, fallbackEl, hintEl, options = {}) {
   }
 
   function hideFallback() {
+    if (format) format.textContent = 'LIVE 3D';
     if (fallbackEl) fallbackEl.classList.remove('is-visible');
   }
 
@@ -265,7 +268,7 @@ function createHero3DStage(viewportEl, fallbackEl, hintEl, options = {}) {
 
       const tick = () => {
         rafId = requestAnimationFrame(tick);
-        if (!dragging && !userInteracted && activeGroup) {
+        if (!dragging && !userInteracted && activeGroup && !viewportEl.closest('[data-paused]')) {
           yaw += 0.0022;
           updateCamera();
         }
@@ -288,7 +291,7 @@ function createHero3DStage(viewportEl, fallbackEl, hintEl, options = {}) {
       return;
     }
 
-    if (hintEl) hintEl.textContent = '3Dモデル読込中...';
+    showFallback(node, '3Dモデル読込中…');
     try {
       const { loi, modelModule } = await loadNodeAssets(node.id);
       if (token !== loadToken) return;
@@ -381,16 +384,16 @@ export async function mountPublicHome(options = {}) {
   const updatesEl = document.getElementById('pub-updates-list');
   if (updatesEl) {
     updatesEl.innerHTML = SITE_CONFIG.updates.map(item => `
-      <div class="pub-update-row">
+      <a class="pub-update-row" href="${buildViewerUrl({ node: item.node })}">
         <div class="pub-update-date">
           <span>${item.date}</span>
           <span class="pub-update-tag">${item.tag}</span>
         </div>
         <div>
-          <h3 class="pub-update-title">${item.title}</h3>
+          <h3 class="pub-update-title">${item.title} →</h3>
           <p class="pub-update-detail">${item.detail}</p>
         </div>
-      </div>
+      </a>
     `).join('');
   }
 
@@ -441,7 +444,37 @@ export async function mountPublicHome(options = {}) {
 
   let activeHeroNode = featuredNodes[0] || null;
 
-  function selectHeroNode(node) {
+  const tour = heroViewportEl?.closest('.hero-stage-card');
+  const toggle = document.getElementById('tour-toggle');
+  let timer;
+  let paused = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches || false;
+  let visible = true;
+  let ready = false;
+  function schedule() {
+    clearTimeout(timer);
+    if (paused || !ready || !visible || document.hidden || featuredNodes.length < 2) return;
+    timer = setTimeout(() => {
+      selectHeroNode(featuredNodes[(featuredNodes.indexOf(activeHeroNode) + 1) % featuredNodes.length]);
+    }, 8500);
+  }
+  function setPaused(value) {
+    paused = value;
+    tour?.toggleAttribute('data-paused', paused);
+    if (toggle) toggle.textContent = paused ? '▶ 自動切替を再開' : 'Ⅱ 自動切替を停止';
+    schedule();
+  }
+  toggle?.addEventListener('click', () => setPaused(!paused));
+  heroViewportEl?.addEventListener('pointerdown', () => setPaused(true));
+  for (const link of [heroCta3d, heroOpenLink]) {
+    link?.addEventListener('focus', () => setPaused(true));
+    link?.addEventListener('pointerenter', () => setPaused(true));
+  }
+  document.addEventListener('visibilitychange', schedule);
+  if (tour && 'IntersectionObserver' in window) {
+    new IntersectionObserver(([entry]) => { visible = entry.isIntersecting; schedule(); }).observe(tour);
+  }
+  setPaused(paused);
+  async function selectHeroNode(node) {
     if (!node) return;
     activeHeroNode = node;
     if (heroCodeEl) heroCodeEl.textContent = node.code;
@@ -451,10 +484,14 @@ export async function mountPublicHome(options = {}) {
     if (heroCta3d) heroCta3d.href = url;
     if (heroTabsEl) {
       heroTabsEl.querySelectorAll('.hero-stage-tab').forEach(btn => {
+        btn.setAttribute('aria-pressed', String(btn.dataset.nodeId === node.id));
         btn.classList.toggle('is-active', btn.dataset.nodeId === node.id);
       });
     }
-    stage.loadNode(node);
+    ready = false;
+    clearTimeout(timer);
+    await stage.loadNode(node);
+    if (activeHeroNode === node) { ready = true; schedule(); }
   }
 
   if (heroOpenLink && onOpenViewer) {
@@ -477,8 +514,8 @@ export async function mountPublicHome(options = {}) {
       btn.type = 'button';
       btn.className = 'hero-stage-tab';
       btn.dataset.nodeId = node.id;
-      btn.textContent = `${node.code} ${node.label.split('（')[0]}`;
-      btn.addEventListener('click', () => selectHeroNode(node));
+      btn.textContent = node.code + ' ' + (node.label.includes('LGS') ? 'LGS壁上端' : node.label.split('（')[0].replace('S造 現場','').replace('S造 ',''));
+      btn.addEventListener('click', () => { setPaused(true); selectHeroNode(node); });
       heroTabsEl.appendChild(btn);
     }
   }

@@ -235,3 +235,16 @@ body.capture-mode main > section.studio-bg {
     font-size: 11px;
   }
 }
+
+/* One task at a time in the public inspector. */
+body:not(.dev-mode)[data-mobile-tab="controls"] [data-mobile-section]:not([data-mobile-section="controls"]),
+body:not(.dev-mode)[data-mobile-tab="display"] [data-mobile-section]:not([data-mobile-section="display"]),
+body:not(.dev-mode)[data-mobile-tab="loi"] [data-mobile-section]:not([data-mobile-section="loi"]),
+body:not(.dev-mode)[data-mobile-tab="layers"] [data-mobile-section]:not([data-mobile-section="layers"]){display:none}
+body:not(.dev-mode) #mobile-panel-tabs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr))}
+#mobile-panel-tabs .mobile-tab-btn{padding:10px 2px;white-space:nowrap}
+.studio-guide{font-size:12px;color:#b7c9df;line-height:1.7}
+#node-loading:not([hidden]){position:absolute;inset:0;z-index:40;background:#101a2c;color:white;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:12px;text-align:center;padding:20px;font-size:14px}
+#node-loading img{max-height:55%;max-width:95%;background:white}
+#node-loading span{font-size:13px;color:#c4d4e7}
+#node-loading button{background:#7dd3fc;color:#082f49;padding:10px 18px;border-radius:8px;font-weight:600}

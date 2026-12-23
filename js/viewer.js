@@ -117,6 +117,31 @@ export function mountViewer(options = {}) {
   const hoverName = document.getElementById('hover-name');
   const hoverSpec = document.getElementById('hover-spec');
 
+  const loading = document.getElementById('node-loading');
+  function showLoading(id, message, retry) {
+    if (!loading || isDevMode || isCaptureMode) return;
+    const item = nodeGroupMap.get(id)?.item;
+    loading.replaceChildren();
+    loading.hidden = false;
+    if (retry && item?.thumb) {
+      const image = document.createElement('img');
+      image.src = resolveAsset(item.thumb);
+      image.alt = item.label + ' 断面図';
+      image.onerror = () => image.remove();
+      loading.append(image);
+    }
+    const title = document.createElement('strong');
+    title.textContent = [item?.code, item?.label].filter(Boolean).join(' ');
+    const info = document.createElement('span');
+    info.textContent = message;
+    loading.append(title, info);
+    if (retry) {
+      const button = document.createElement('button');
+      button.textContent = 'もう一度読み込む';
+      button.onclick = retry;
+      loading.append(button);
+    }
+  }
   const nodeCache = new Map();
   const nodeGroupMap = new Map();
   let catalogNodes = [];
@@ -207,7 +232,7 @@ export function mountViewer(options = {}) {
       errorBox.hidden = false;
       errorBox.textContent = isDevMode
         ? `[DEV:${stage}] ${lastErrorRecord.nodeId ? lastErrorRecord.nodeId + ' — ' : ''}${message}`
-        : 'データを読み込めません。通信環境を確認して再読み込みしてください。 ' + message;
+        : '表示できませんでした。通信環境を確認して再読み込みしてください。';
     }
     if (onError) onError(lastErrorRecord);
     emitStateChange();
@@ -215,6 +240,7 @@ export function mountViewer(options = {}) {
 
   function clearError() {
     lastErrorRecord = null;
+    if (loading) loading.hidden = true;
     if (errorBox) errorBox.hidden = true;
   }
 
@@ -246,7 +272,7 @@ export function mountViewer(options = {}) {
       try {
         loi = dataProvider?.getLOI
           ? await dataProvider.getLOI(id)
-          : await fetch(resolveAsset(`${basePath}/loi.json`)).then(readJSON);
+          : await fetch(resolveAsset(`${basePath}/loi.json`), {cache: bypassCache ? "reload" : "default"}).then(readJSON);
       } catch (err) {
         err._stage = 'loi.json';
         throw err;
@@ -407,9 +433,21 @@ export function mountViewer(options = {}) {
     }
 
     try {
-      const node = await loadNode(validId, { bypassCache });
+      let node;
+      if (!nodeCache.has(validId) || bypassCache) showLoading(validId, '図面を読み込んでいます…');
+      try {
+        node = await loadNode(validId, { bypassCache });
+      } catch (err) {
+        if (ticket !== requestId) return;
+        if (isDevMode || dataProvider || !['model.js','loi.json'].includes(err._stage)) throw err;
+        showLoading(validId, '再接続しています…');
+        await new Promise(resolve => setTimeout(resolve, 650));
+        if (ticket !== requestId) return;
+        node = await loadNode(validId, { bypassCache: true });
+      }
       if (ticket !== requestId) return;
 
+      if (loading) loading.hidden = true;
       activeNode = node;
       const matchedSpec = specId && node.loi.specs.some(s => s.id === specId)
         ? specId
@@ -469,7 +507,13 @@ export function mountViewer(options = {}) {
       signalCaptureReady();
       emitStateChange();
     } catch (error) {
-      if (ticket === requestId) reportError(error._stage || 'loadNode', error, validId);
+      if (ticket !== requestId) return;
+      reportError(error._stage || 'loadNode', error, validId);
+      if (!isDevMode && !isCaptureMode && loading) {
+        if (errorBox) errorBox.hidden = true;
+        showLoading(validId, '読み込みに失敗しました。プレビューは標準仕様の断面図です。', () =>
+          switchModel(validId, { ...opts, force: true, bypassCache: true }));
+      }
     }
   }
 
@@ -494,11 +538,15 @@ export function mountViewer(options = {}) {
 
     const tabBtns = document.querySelectorAll('[data-mobile-tab-btn]');
     tabBtns.forEach(tb => {
+      tb.setAttribute('aria-pressed', String(tb.dataset.mobileTabBtn === (document.body.dataset.mobileTab || 'controls')));
       tb.addEventListener('click', () => {
         const target = tb.getAttribute('data-mobile-tab-btn') || 'controls';
         document.body.dataset.mobileTab = target;
+        const panel = document.getElementById('right-panel');
+        if (panel) panel.scrollTop = 0;
         tabBtns.forEach(b => {
           const active = b.getAttribute('data-mobile-tab-btn') === target;
+          b.setAttribute('aria-pressed', String(active));
           b.className = active
             ? 'mobile-tab-btn px-2 py-2 rounded-lg text-xs font-semibold bg-sky-500 text-slate-950 transition-colors'
             : 'mobile-tab-btn px-2 py-2 rounded-lg text-xs font-medium bg-slate-800/80 text-slate-300 transition-colors';
@@ -1533,6 +1581,7 @@ export function mountViewer(options = {}) {
         const hitId = pickPartAtPointer();
         if (hitId) {
           state.selectedPartId = hitId;
+          if (!isDevMode) document.querySelector('[data-mobile-tab-btn="loi"]')?.click();
           applyTransformStates();
           renderUI();
         }

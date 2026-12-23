@@ -62,3 +62,18 @@
 1. 真实 GPU 浏览器中首页 WebGL 3D 舞台的实际画面渲染、材质光照观感、触摸拖拽旋转与切换节点时的显存释放。
 2. WebGL 禁用环境下的 2D SVG 自动降级表现。
 3. GitHub Pages 线上部署后，旧链接 `/?node=x02-lgs-slab-head&spec=eccentric-clamp&view=2d` 的实际重定向跳转与 `catalog.html` 浏览器前进/后退历史栈表现。
+
+## v51.2 · Public UI · 2026-12-23
+
+Base 5c4983476e128ab288e12a88789242e508ca68ff. Public home rotates S-07, X-02 and S-01, with manual pause and reduced-motion support. Public inspector uses four tabs. Preserve the existing three-tab mobile dev shell and full desktop dev inspector. Public resource failures retry once then offer a default section and manual retry. No node edits. Keep stable node IDs when revising labels or display codes.
+
+### Proposed roadmap (pending, not shipped)
+- v52 GitHub collaboration, content validation and conflict checks.
+- v53 Loading resilience and search precision, including synonyms.
+- v54 Homepage and navigation polish.
+- v55 Pre-rendered 3D thumbnails and catalog views.
+- v56 Viewer usability and mobile tests.
+- v57 Related details, favorites and recent history.
+- v58 Sharing cards, indexing and privacy review for analytics.
+- v59 Requests and corrections.
+- v60 Step-by-step construction diagrams and synchronized side-by-side specification comparison.

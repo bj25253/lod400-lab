@@ -150,6 +150,7 @@ export function renderViewerShell(mountTarget, options = {}) {
     <section class="relative flex-1 min-w-0 min-h-[420px] h-[54vh] lg:h-[calc(100vh-50px)] studio-bg overflow-hidden border-b lg:border-b-0 lg:border-r border-slate-800/80">
       <div id="viewport-container" class="w-full h-full relative">
         <canvas id="viewport-canvas"></canvas>
+        <div id="node-loading" role="status" hidden></div>
 
         <!-- WebGL Fallback Notice -->
         <div id="webgl-fallback" class="hidden absolute inset-0 z-20 flex items-center justify-center p-6 bg-slate-950/90 text-center">
@@ -232,19 +233,20 @@ export function renderViewerShell(mountTarget, options = {}) {
 
     <!-- Right Panel: Configurator & LOI Inspector -->
     <aside id="right-panel" class="w-full lg:w-[376px] xl:w-[404px] shrink-0 bg-[#111827] flex flex-col lg:h-[calc(100vh-50px)] overflow-y-auto custom-scroll">
-      <div id="mobile-panel-tabs" class="lg:hidden sticky top-0 z-20 grid grid-cols-3 gap-1 p-2 bg-[#0d1320]/95 backdrop-blur border-b border-slate-800">
-        <button type="button" data-mobile-tab-btn="controls" class="mobile-tab-btn px-2 py-2 rounded-lg text-xs font-semibold bg-sky-500 text-slate-950 transition-colors">仕様・断面</button>
-        <button type="button" data-mobile-tab-btn="loi" class="mobile-tab-btn px-2 py-2 rounded-lg text-xs font-medium bg-slate-800/80 text-slate-300 transition-colors">LOI 属性</button>
+      <div id="mobile-panel-tabs" class="${isDev ? 'lg:hidden grid-cols-3' : 'grid-cols-4'} sticky top-0 z-20 grid gap-1 p-2 bg-[#0d1320]/95 backdrop-blur border-b border-slate-800">
+        <button type="button" data-mobile-tab-btn="controls" class="mobile-tab-btn px-2 py-2 rounded-lg text-xs font-semibold bg-sky-500 text-slate-950 transition-colors">${isDev ? '仕様・断面' : '仕様'}</button>
+        ${isDev ? '' : '<button type="button" data-mobile-tab-btn="display" class="mobile-tab-btn px-2 py-2 rounded-lg text-xs font-medium bg-slate-800/80 text-slate-300">断面・表示</button>'}
+        <button type="button" data-mobile-tab-btn="loi" class="mobile-tab-btn px-2 py-2 rounded-lg text-xs font-medium bg-slate-800/80 text-slate-300 transition-colors">部材情報</button>
         <button type="button" data-mobile-tab-btn="layers" class="mobile-tab-btn px-2 py-2 rounded-lg text-xs font-medium bg-slate-800/80 text-slate-300 transition-colors">レイヤー</button>
       </div>
       <div class="p-3 sm:p-3.5 space-y-3">
 
         <!-- 1. Interactive Inspection Controls -->
-        <div data-mobile-section="controls" class="bg-[#172033] border border-slate-800 rounded-xl p-3.5 space-y-3">
+        <div data-mobile-section="${isDev ? 'controls' : 'display'}"  class="bg-[#172033] border border-slate-800 rounded-xl p-3.5 space-y-3">
           <div class="flex items-center justify-between">
             <h2 class="text-xs font-semibold uppercase tracking-wider text-slate-300 flex items-center gap-1.5">
               <i data-lucide="sliders-horizontal" class="w-3.5 h-3.5 text-sky-400"></i>
-              断面・レンダリング制御
+              断面と表示の設定
             </h2>
             <button id="btn-reset-controls" type="button" class="text-[11px] text-sky-400 hover:text-sky-300 transition-colors">初期化</button>
           </div>
@@ -281,10 +283,11 @@ export function renderViewerShell(mountTarget, options = {}) {
           <div class="flex items-center justify-between gap-2">
             <h2 class="text-xs font-semibold uppercase tracking-wider text-slate-300 flex items-center gap-1.5">
               <i data-lucide="wrench" class="w-3.5 h-3.5 text-sky-400"></i>
-              仕様・パラメータ切替
+              仕様を選ぶ
             </h2>
             <span id="spec-mode-badge" class="hidden font-mono-tech text-[10px] px-1.5 py-0.5 rounded bg-sky-500/15 text-sky-300 border border-sky-500/30">複合パラメータ</span>
           </div>
+          ${isDev ? '' : '<p class="studio-guide">仕様を選ぶと図が切り替わります。部材の説明は「部材情報」で確認できます。</p>'}
           <div id="spec-options" class="space-y-2.5"></div>
           <div id="finish-wrap" class="grid grid-cols-2 gap-1.5 pt-2 border-t border-slate-800/80">
             <button id="finish-primer" type="button" class="px-2.5 py-1.5 rounded-lg text-[11px] font-medium border border-sky-400/70 bg-sky-500/15 text-sky-200 transition-all">
@@ -301,7 +304,7 @@ export function renderViewerShell(mountTarget, options = {}) {
           <div class="flex items-center justify-between gap-2">
             <h2 class="text-xs font-semibold uppercase tracking-wider text-sky-300 flex items-center gap-1.5">
               <i data-lucide="database" class="w-3.5 h-3.5"></i>
-              LOI 部材属性データ
+              部材の仕様・施工ポイント
             </h2>
             <span id="loi-tag" class="font-mono-tech text-[10px] px-2 py-0.5 rounded bg-sky-500/15 text-sky-300 border border-sky-500/30">選択中</span>
           </div>
@@ -337,7 +340,7 @@ export function renderViewerShell(mountTarget, options = {}) {
           <div class="flex items-center justify-between">
             <h2 class="text-xs font-semibold uppercase tracking-wider text-slate-300 flex items-center gap-1.5">
               <i data-lucide="layers" class="w-3.5 h-3.5 text-sky-400"></i>
-              構成レイヤー（表示 / 透過切替）
+              部材の表示・透過
             </h2>
             <button id="btn-show-all" type="button" class="text-[11px] text-sky-400 hover:text-sky-300 transition-colors">全表示</button>
           </div>
