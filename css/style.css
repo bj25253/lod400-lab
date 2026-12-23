@@ -97,8 +97,18 @@ body.sidebar-collapsed #left-sidebar {
   transform: rotate(-90deg);
 }
 
+/* Dev Studio Mode: adjust desktop workspace height for the lightweight #dev-toolbar strip */
+@media (min-width: 1024px) {
+  body.dev-mode #left-sidebar,
+  body.dev-mode main > section.studio-bg,
+  body.dev-mode #right-panel {
+    height: calc(100vh - 88px);
+  }
+}
+
 /* Capture mode (?capture=1) hides chrome for clean thumbnail / OGP rendering */
 body.capture-mode header,
+body.capture-mode #dev-toolbar,
 body.capture-mode #left-sidebar,
 body.capture-mode #right-panel,
 body.capture-mode #sidebar-backdrop,
@@ -108,7 +118,8 @@ body.capture-mode #quick-legend-3d,
 body.capture-mode #view-dim-toggle,
 body.capture-mode #render-modes,
 body.capture-mode #hover-tooltip,
-body.capture-mode #webgl-2d-notice {
+body.capture-mode #webgl-2d-notice,
+body.capture-mode #viewport-2d-controls {
   display: none !important;
 }
 body.capture-mode main > section.studio-bg {
