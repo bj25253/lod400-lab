@@ -219,26 +219,25 @@ export function buildModel({ model, spec, createSmartMaterial, registerPart, cli
     canvas.width = size;
     canvas.height = size;
     const ctx = canvas.getContext('2d');
-    ctx.fillStyle = '#808080'; // AutoCAD Color 8 gray base
+    ctx.fillStyle = '#c0c0c0';
     ctx.fillRect(0, 0, size, size);
-    ctx.strokeStyle = '#111827'; // High-contrast drafting triple-line
-    ctx.lineWidth = 7;
-    // 1 triple-line group per 512px tile (generous wide interval, sharp at all zoom levels)
-    const offsets = [-24, 0, 24];
-    for (let base = -size; base <= size * 2; base += size) {
-      offsets.forEach(function (off) {
+    ctx.strokeStyle = '#000000';
+    ctx.lineWidth = 4.2;
+    const P = 256;
+    const d = P / 12;
+    for (let base = -size; base <= size * 2; base += P) {
+      for (const off of [0, d, 2 * d]) {
         ctx.beginPath();
         ctx.moveTo(base + off, size);
         ctx.lineTo(base + off + size, 0);
         ctx.stroke();
-      });
+      }
     }
     const tex = new THREE.CanvasTexture(canvas);
     tex.wrapS = THREE.RepeatWrapping;
     tex.wrapT = THREE.RepeatWrapping;
-    tex.repeat.set(repeatX, repeatY);
-    tex.anisotropy = 8;
-    tex.needsUpdate = true;
+    tex.repeat.set(repeatX || 1, repeatY || 1);
+    tex.anisotropy = 4;
     return tex;
   }
 
@@ -249,27 +248,21 @@ export function buildModel({ model, spec, createSmartMaterial, registerPart, cli
     canvas.width = size;
     canvas.height = size;
     const ctx = canvas.getContext('2d');
-    ctx.fillStyle = '#3f444d'; // Clean dark-gray backing so Color 9 (#C0C0C0) X-hatch pops crisply
+    // Unified Common Rule: Medium gray (#8a8a8a) + pure black (#000000) 45°×45° X-cross hatch
+    ctx.fillStyle = '#8a8a8a';
     ctx.fillRect(0, 0, size, size);
-    ctx.strokeStyle = '#C0C0C0'; // Exact AutoCAD Color 9 gray
-    ctx.lineWidth = 8;
+    ctx.strokeStyle = '#000000';
+    ctx.lineWidth = 4.0;
     const step = 64;
     for (let x = -size; x <= size * 2; x += step) {
-      ctx.beginPath();
-      ctx.moveTo(x, size);
-      ctx.lineTo(x + size, 0);
-      ctx.stroke();
-      ctx.beginPath();
-      ctx.moveTo(x, 0);
-      ctx.lineTo(x + size, size);
-      ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(x, size); ctx.lineTo(x + size, 0); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x + size, size); ctx.stroke();
     }
     const tex = new THREE.CanvasTexture(canvas);
     tex.wrapS = THREE.RepeatWrapping;
     tex.wrapT = THREE.RepeatWrapping;
-    tex.repeat.set(repeatX, repeatY);
-    tex.anisotropy = 8;
-    tex.needsUpdate = true;
+    tex.repeat.set(repeatX || 1, repeatY || 1);
+    tex.anisotropy = 4;
     return tex;
   }
 
@@ -694,18 +687,9 @@ export function build2DSection({ model, spec }) {
   return `
 <svg viewBox="0 0 940 680" width="100%" height="100%" xmlns="http://www.w3.org/2000/svg" class="block select-none">
   <defs>
-    <pattern id="i02-rc-triple" patternUnits="userSpaceOnUse" width="54" height="54">
-      <g stroke="#334155" stroke-width="1.15" opacity="0.72">
-        <path d="M -10,54 L 54,-10 M -10,0 L 0,-10 M 44,54 L 54,44"/>
-        <path d="M -5,54 L 54,-5 M -5,0 L 0,-5 M 49,54 L 54,49"/>
-        <path d="M 0,54 L 54,0"/>
-      </g>
-    </pattern>
+    <pattern id="i02-rc-triple" width="48" height="48" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="48" height="48" fill="#c0c0c0"/><line x1="0" y1="0" x2="0" y2="48" stroke="#000000" stroke-width="0.9"/><line x1="4" y1="0" x2="4" y2="48" stroke="#000000" stroke-width="0.9"/><line x1="8" y1="0" x2="8" y2="48" stroke="#000000" stroke-width="0.9"/></pattern>
     <!-- Permanent Rule: Insulation = Color 9 Gray (#C0C0C0) 45°x45° X-Cross Hatch -->
-    <pattern id="i02-ins-x" patternUnits="userSpaceOnUse" width="16" height="16">
-      <rect width="16" height="16" fill="#d4d4d8"/>
-      <path d="M 0,0 L 16,16 M 16,0 L 0,16" stroke="#71717a" stroke-width="0.95"/>
-    </pattern>
+    <pattern id="i02-ins-x" width="12" height="12" patternUnits="userSpaceOnUse"><rect width="12" height="12" fill="#8a8a8a"/><path d="M0,0 L12,12 M12,0 L0,12" stroke="#000000" stroke-width="0.9"/></pattern>
     <pattern id="i02-pb" patternUnits="userSpaceOnUse" width="12" height="12">
       <rect width="12" height="12" fill="#f8fafc"/>
       <circle cx="3" cy="4" r="0.7" fill="#94a3b8"/>

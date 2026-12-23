@@ -29,7 +29,7 @@
           "id": "s07-steel-stair",
           "code": "07",
           "label": "S造 現場鉄骨階段（1F〜+3m）",
-          "sub": "土間コン・RC小梁・□250柱・ささら・手摺"
+          "sub": "土間コン・□250柱・ささら・2D断面/平面"
         }
       ],
       "reserved": [
@@ -53,24 +53,37 @@
       "accent": "emerald",
       "nodes": [
         {
+          "id": "e01-alc-wall",
+          "code": "E-01",
+          "label": "ALC＋内壁組合せ外壁",
+          "sub": "RC立上・ALC・内断熱・クリアランス・LGS＋PB×2"
+        },
+        {
+          "id": "e02-aw-rc-wall",
+          "code": "E-02",
+          "label": "AWサッシ×RC在来外壁取合い",
+          "sub": "外部20ふかし・RC200・①直仕上 / ②断熱20＋LGS＋PB単面"
+        },
+        {
           "id": "e03-roof-parapet",
           "code": "E-03",
           "label": "屋上パラペット・防水納まり",
-          "sub": "アスファルト/シート/ウレタン・笠木"
-        }
-      ],
-      "reserved": [
-        {
-          "code": "E-01",
-          "label": "ALC / ECP 外壁取合い",
-          "tag": "予定"
+          "sub": "アスファルト/シート/ウレタン・笠木・2D断面"
         },
         {
-          "code": "E-02",
-          "label": "サッシ廻り・水切り・シール",
-          "tag": "予定"
+          "id": "e04-ecp-wall",
+          "code": "E-04",
+          "label": "ECP 押出成形セメント板",
+          "sub": "中空ECP t=60・胴縁・Zクリップ・目地シール"
+        },
+        {
+          "id": "e05-smoke-fix-window",
+          "code": "E-05",
+          "label": "外装建具 上部排煙窓・下部FIX窓",
+          "sub": "段窓無目（補強鋼材）・外倒し/突き出し45°・排煙オペレーター"
         }
-      ]
+      ],
+      "reserved": []
     },
     {
       "id": "interior",
@@ -102,15 +115,15 @@
           "code": "07",
           "label": "天井下地・仕上げ",
           "sub": "石膏PB・システム・ケイカル"
+        },
+        {
+          "id": "i08-ld-door-foot",
+          "code": "08",
+          "label": "LD建具（軽量ドア）右下脚部",
+          "sub": "枠FL-30埋込・SUS沓摺り/ドロップシール・旗丁番・巾木"
         }
       ],
-      "reserved": [
-        {
-          "code": "I-05",
-          "label": "建具枠・巾木・見切り納まり",
-          "tag": "予定"
-        }
-      ]
+      "reserved": []
     },
     {
       "id": "interface",
@@ -118,15 +131,23 @@
       "label": "異工種・設備取合い",
       "subtitle": "貫通・区画・納まり干渉",
       "accent": "violet",
-      "nodes": [],
-      "reserved": [
+      "nodes": [
         {
+          "id": "x01-hydrant-lgs",
           "code": "X-01",
-          "label": "設備スリーブ・梁貫通補強",
-          "tag": "予定"
+          "label": "屋内消火栓箱 × LGS内壁",
+          "sub": "埋込形W700×H1200×D200・□50補強柱・耐火裏貼り・65A立管"
         },
         {
+          "id": "x02-lgs-slab-head",
           "code": "X-02",
+          "label": "LGS スラブトゥスラブ上端定着",
+          "sub": "①スラブ直留め / ②耐火被覆大梁直下 / ③偏心・先行ピース"
+        }
+      ],
+      "reserved": [
+        {
+          "code": "X-03",
           "label": "防火区画貫通処理",
           "tag": "予定"
         }

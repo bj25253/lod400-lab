@@ -50,25 +50,25 @@ export function buildModel({ model, spec, createSmartMaterial, registerPart, cli
     canvas.width = size;
     canvas.height = size;
     const ctx = canvas.getContext('2d');
-    ctx.fillStyle = '#808080';
+    ctx.fillStyle = '#c0c0c0';
     ctx.fillRect(0, 0, size, size);
-    ctx.strokeStyle = '#111827';
-    ctx.lineWidth = 7;
-    const offsets = [-24, 0, 24];
-    for (let base = -size; base <= size * 2; base += size) {
-      offsets.forEach(function (off) {
+    ctx.strokeStyle = '#000000';
+    ctx.lineWidth = 4.2;
+    const P = 256;
+    const d = P / 12;
+    for (let base = -size; base <= size * 2; base += P) {
+      for (const off of [0, d, 2 * d]) {
         ctx.beginPath();
         ctx.moveTo(base + off, size);
         ctx.lineTo(base + off + size, 0);
         ctx.stroke();
-      });
+      }
     }
     const tex = new THREE.CanvasTexture(canvas);
     tex.wrapS = THREE.RepeatWrapping;
     tex.wrapT = THREE.RepeatWrapping;
-    tex.repeat.set(repeatX, repeatY);
-    tex.anisotropy = 8;
-    tex.needsUpdate = true;
+    tex.repeat.set(repeatX || 1, repeatY || 1);
+    tex.anisotropy = 4;
     return tex;
   }
 
@@ -1121,13 +1121,7 @@ export function build2DSection({ model, spec }) {
   return `
 <svg viewBox="0 0 960 660" width="100%" height="100%" xmlns="http://www.w3.org/2000/svg" class="block select-none">
   <defs>
-    <pattern id="s03-rc-triple" patternUnits="userSpaceOnUse" width="54" height="54">
-      <g stroke="#334155" stroke-width="1.15" opacity="0.72">
-        <path d="M -10,54 L 54,-10 M -10,0 L 0,-10 M 44,54 L 54,44"/>
-        <path d="M -5,54 L 54,-5 M -5,0 L 0,-5 M 49,54 L 54,49"/>
-        <path d="M 0,54 L 54,0"/>
-      </g>
-    </pattern>
+    <pattern id="s03-rc-triple" width="48" height="48" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="48" height="48" fill="#c0c0c0"/><line x1="0" y1="0" x2="0" y2="48" stroke="#000000" stroke-width="0.9"/><line x1="4" y1="0" x2="4" y2="48" stroke="#000000" stroke-width="0.9"/><line x1="8" y1="0" x2="8" y2="48" stroke="#000000" stroke-width="0.9"/></pattern>
   </defs>
 
   <rect x="0" y="0" width="960" height="660" fill="#f8fafc"/>

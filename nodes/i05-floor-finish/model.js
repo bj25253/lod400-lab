@@ -33,25 +33,25 @@ export function buildModel({ model, spec, createSmartMaterial, registerPart, cli
     canvas.width = size;
     canvas.height = size;
     const ctx = canvas.getContext('2d');
-    ctx.fillStyle = '#808080';
+    ctx.fillStyle = '#c0c0c0';
     ctx.fillRect(0, 0, size, size);
-    ctx.strokeStyle = '#111827';
-    ctx.lineWidth = 7;
-    const offsets = [-24, 0, 24];
-    for (let base = -size; base <= size * 2; base += size) {
-      offsets.forEach(function (off) {
+    ctx.strokeStyle = '#000000';
+    ctx.lineWidth = 4.2;
+    const P = 256;
+    const d = P / 12;
+    for (let base = -size; base <= size * 2; base += P) {
+      for (const off of [0, d, 2 * d]) {
         ctx.beginPath();
         ctx.moveTo(base + off, size);
         ctx.lineTo(base + off + size, 0);
         ctx.stroke();
-      });
+      }
     }
     const tex = new THREE.CanvasTexture(canvas);
     tex.wrapS = THREE.RepeatWrapping;
     tex.wrapT = THREE.RepeatWrapping;
-    tex.repeat.set(repeatX, repeatY);
-    tex.anisotropy = 8;
-    tex.needsUpdate = true;
+    tex.repeat.set(repeatX || 1, repeatY || 1);
+    tex.anisotropy = 4;
     return tex;
   }
 
@@ -730,12 +730,7 @@ export function build2DSection({ model, spec }) {
 
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 920 620" width="920" height="620" style="background:#ffffff; display:block;">
     <defs>
-      <pattern id="rc-triple-i05" width="24" height="24" patternUnits="userSpaceOnUse" patternTransform="rotate(-45)">
-        <rect width="24" height="24" fill="#f1f5f9"/>
-        <line x1="0" y1="0" x2="0" y2="24" stroke="#64748b" stroke-width="0.85"/>
-        <line x1="3.2" y1="0" x2="3.2" y2="24" stroke="#64748b" stroke-width="0.65"/>
-        <line x1="6.4" y1="0" x2="6.4" y2="24" stroke="#64748b" stroke-width="0.85"/>
-      </pattern>
+      <pattern id="rc-triple-i05" width="48" height="48" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="48" height="48" fill="#c0c0c0"/><line x1="0" y1="0" x2="0" y2="48" stroke="#000000" stroke-width="0.9"/><line x1="4" y1="0" x2="4" y2="48" stroke="#000000" stroke-width="0.9"/><line x1="8" y1="0" x2="8" y2="48" stroke="#000000" stroke-width="0.9"/></pattern>
       <!-- Lighter top-right to bottom-left gray diagonal hatch for fukashi concrete -->
       <pattern id="fukashi-i05" width="12" height="12" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
         <rect width="12" height="12" fill="#f8fafc"/>
