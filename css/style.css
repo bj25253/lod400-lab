@@ -7,7 +7,7 @@
 }
 * { box-sizing: border-box; }
 body {
-  font-family: 'Inter', 'Noto Sans SC', 'Noto Sans JP', sans-serif;
+  font-family: 'Inter', 'Noto Sans JP', sans-serif;
   background-color: var(--bg-canvas);
   color: #e2e8f0;
   margin: 0;
@@ -95,6 +95,27 @@ body.sidebar-collapsed #left-sidebar {
 }
 .catalog-group-header[aria-expanded="false"] .catalog-chevron {
   transform: rotate(-90deg);
+}
+
+/* Capture mode (?capture=1) hides chrome for clean thumbnail / OGP rendering */
+body.capture-mode header,
+body.capture-mode #left-sidebar,
+body.capture-mode #right-panel,
+body.capture-mode #sidebar-backdrop,
+body.capture-mode #scene-info,
+body.capture-mode #camera-tools,
+body.capture-mode #quick-legend-3d,
+body.capture-mode #view-dim-toggle,
+body.capture-mode #render-modes,
+body.capture-mode #hover-tooltip,
+body.capture-mode #webgl-2d-notice {
+  display: none !important;
+}
+body.capture-mode main > section.studio-bg {
+  width: 100vw;
+  height: 100vh !important;
+  min-height: 100vh;
+  border: 0;
 }
 
 #load-error { padding: .75rem; color: #fde68a; background: #451a03; }

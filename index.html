@@ -1,12 +1,12 @@
 <!DOCTYPE html>
-<html lang="zh-CN">
+<html lang="ja">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <title>LOD 400 LAB — Web3D 建築施工納まり・PBRインタラクティブ教材</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&family=Noto+Sans+JP:wght@400;500;700&family=Noto+Sans+SC:wght@400;500;700&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&family=Noto+Sans+JP:wght@400;500;700&display=swap" rel="stylesheet" />
   <script src="https://cdn.tailwindcss.com/3.4.17"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
   <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
@@ -46,6 +46,10 @@
         <button id="btn-mobile-catalog" type="button" class="lg:hidden inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-sky-500/20 text-sky-200 border border-sky-400/45 active:bg-sky-500 active:text-slate-950 transition-colors">
           <i data-lucide="folder-tree" class="w-3.5 h-3.5"></i>
           <span>カタログ</span>
+        </button>
+        <button id="btn-copy-link" type="button" aria-label="現在のリンクをコピー" title="現在のノード・仕様・表示状態のURLをコピー" class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-medium text-slate-200 bg-slate-800/80 hover:bg-slate-700 border border-slate-700/70 transition-colors">
+          <i data-lucide="link" class="w-3.5 h-3.5 text-sky-400"></i>
+          <span id="btn-copy-link-label" class="hidden sm:inline">リンクコピー</span>
         </button>
         <span class="hidden lg:inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] bg-emerald-500/10 text-emerald-300 border border-emerald-500/25">
           <i data-lucide="shield-check" class="w-3.5 h-3.5"></i>
@@ -88,11 +92,15 @@
       <div id="viewport-container" class="w-full h-full relative">
         <canvas id="viewport-canvas"></canvas>
 
-        <!-- WebGL Fallback Notice -->
-        <div id="webgl-fallback" class="hidden absolute inset-0 z-30 flex items-center justify-center p-6 bg-slate-950/90 text-center">
-          <div class="max-w-md space-y-2">
+        <!-- WebGL Fallback Notice (Shown only in 3D view when WebGL is unavailable) -->
+        <div id="webgl-fallback" class="hidden absolute inset-0 z-20 flex items-center justify-center p-6 bg-slate-950/90 text-center">
+          <div class="max-w-md space-y-3">
             <p class="text-base font-semibold text-amber-400">WebGL が利用できません</p>
-            <p class="text-xs text-slate-300">お使いのブラウザ環境で WebGL が無効になっています。ハードウェアアクセラレーションを有効にして再読み込みしてください。</p>
+            <p id="webgl-fallback-desc" class="text-xs text-slate-300 leading-relaxed">お使いのブラウザ環境では 3D 表示（WebGL）が無効になっています。ハードウェアアクセラレーションを有効にするか、2D 断面図および LOI 属性表示をご利用ください。</p>
+            <button id="btn-fallback-2d" type="button" class="hidden inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-xs font-semibold bg-sky-500 hover:bg-sky-400 text-slate-950 transition-colors">
+              <i data-lucide="drafting-compass" class="w-3.5 h-3.5"></i>
+              <span>2D 断面図を表示</span>
+            </button>
           </div>
         </div>
 
@@ -110,6 +118,9 @@
 
         <!-- 2D CAD Section Drawing Overlay (Pan & Zoom Vector SVG) -->
         <div id="viewport-2d" class="hidden absolute inset-0 z-10 bg-[#f8fafc] overflow-hidden cursor-grab">
+          <div id="webgl-2d-notice" class="hidden absolute top-3 left-3 z-20 max-w-xs sm:max-w-md px-2.5 py-1.5 rounded-lg bg-amber-950/90 border border-amber-500/50 text-[11px] text-amber-200 shadow-md">
+            WebGL 非対応環境のため、2D 断面図・LOI モードで表示しています。
+          </div>
           <div id="viewport-2d-stage" class="w-full h-full flex items-center justify-center origin-center"></div>
           <div class="absolute bottom-3 left-3 z-20 flex items-center gap-1.5 bg-slate-900/90 backdrop-blur-md border border-slate-700/80 rounded-xl p-1.5 shadow-lg">
             <button id="zoom2d-out" type="button" class="px-2 py-1 rounded-lg text-xs font-mono-tech bg-slate-800 hover:bg-sky-500 hover:text-slate-950 text-slate-200 transition-colors">−</button>
@@ -126,9 +137,9 @@
             <button id="view-mode-2d" type="button" class="px-2.5 py-1 rounded-lg text-[11px] font-semibold transition-all text-slate-300 hover:text-white hover:bg-slate-800">2D 断面図</button>
           </div>
           <div id="render-modes" class="hidden sm:flex items-center bg-slate-900/85 backdrop-blur-md border border-slate-700/70 rounded-xl p-1 gap-1 shadow-lg">
-          <button id="render-pbr" type="button" class="px-2.5 py-1 rounded-lg text-[11px] font-medium transition-all bg-sky-500 text-slate-950">PBR リアル鋼材</button>
-          <button id="render-teach" type="button" class="px-2.5 py-1 rounded-lg text-[11px] font-medium transition-all text-slate-300 hover:text-white hover:bg-slate-800">教学カラー</button>
-          <button id="render-xray" type="button" class="px-2.5 py-1 rounded-lg text-[11px] font-medium transition-all text-slate-300 hover:text-white hover:bg-slate-800">X線透過</button>
+            <button id="render-pbr" type="button" class="px-2.5 py-1 rounded-lg text-[11px] font-medium transition-all bg-sky-500 text-slate-950">PBR リアル鋼材</button>
+            <button id="render-teach" type="button" class="px-2.5 py-1 rounded-lg text-[11px] font-medium transition-all text-slate-300 hover:text-white hover:bg-slate-800">教材カラー</button>
+            <button id="render-xray" type="button" class="px-2.5 py-1 rounded-lg text-[11px] font-medium transition-all text-slate-300 hover:text-white hover:bg-slate-800">X線透過</button>
           </div>
         </div>
 
@@ -216,7 +227,7 @@
               <i data-lucide="wrench" class="w-3.5 h-3.5 text-sky-400"></i>
               仕様・パラメータ切替
             </h2>
-            <span id="spec-mode-badge" class="hidden font-mono-tech text-[10px] px-1.5 py-0.5 rounded bg-sky-500/15 text-sky-300 border border-sky-500/30">多重スイッチ</span>
+            <span id="spec-mode-badge" class="hidden font-mono-tech text-[10px] px-1.5 py-0.5 rounded bg-sky-500/15 text-sky-300 border border-sky-500/30">複合パラメータ</span>
           </div>
           <div id="spec-options" class="space-y-2.5"></div>
           <!-- Surface Finish Toggle (Steel PBR) -->
@@ -299,7 +310,7 @@
       </div>
       <div class="space-y-3 text-xs text-slate-300 leading-relaxed">
         <p>
-          <strong class="text-white">LOD 400 LAB</strong> は、2D 納まり図では空間把握が難しい建築施工ディテールを、ブラウザからプラグイン不要で 360° 回転・分解・断面確認できる Web3D 学習プラットフォームです。
+          <strong class="text-white">LOD 400 LAB</strong> は、2D 納まり図では空間把握が難しい建築施工ディテールを、ブラウザからプラグイン不要で 360° 回転・断面確認できる Web3D 学習プラットフォームです。
         </p>
         <div class="bg-slate-900/90 border border-slate-800 rounded-xl p-3 space-y-1.5">
           <div class="font-semibold text-sky-300">LOD 400 深化ディテール ＆ PBR 質感レンダリング</div>

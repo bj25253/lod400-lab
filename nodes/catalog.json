@@ -1,4 +1,5 @@
 {
+  "schemaVersion": 2,
   "groups": [
     {
       "id": "structure",
@@ -9,27 +10,31 @@
       "nodes": [
         {
           "id": "s01-diaphragm",
-          "code": "01",
+          "code": "S-01",
           "label": "S造 柱梁接合部",
-          "sub": "通しダイアフラム・高力ボルト"
+          "sub": "通しダイアフラム・高力ボルト",
+          "status": "published"
         },
         {
           "id": "s03-deck-beam",
-          "code": "03",
+          "code": "S-03",
           "label": "QLデッキ×大梁・小梁",
-          "sub": "直交/平行・小梁段差/フラット"
+          "sub": "直交/平行・小梁段差/フラット",
+          "status": "published"
         },
         {
           "id": "s06-rc-fg-beam",
-          "code": "06",
+          "code": "S-06",
           "label": "RC基礎外周梁",
-          "sub": "かぶり・ふかし・増し打ち"
+          "sub": "かぶり・ふかし・増し打ち",
+          "status": "published"
         },
         {
           "id": "s07-steel-stair",
-          "code": "07",
+          "code": "S-07",
           "label": "S造 現場鉄骨階段（1F〜+3m）",
-          "sub": "土間コン・□250柱・ささら・2D断面/平面"
+          "sub": "土間コン・□250柱・ささら・2D断面/平面",
+          "status": "published"
         }
       ],
       "reserved": [
@@ -56,31 +61,36 @@
           "id": "e01-alc-wall",
           "code": "E-01",
           "label": "ALC＋内壁組合せ外壁",
-          "sub": "RC立上・ALC・内断熱・クリアランス・LGS＋PB×2"
+          "sub": "RC立上・ALC・内断熱・クリアランス・LGS＋PB×2",
+          "status": "published"
         },
         {
           "id": "e02-aw-rc-wall",
           "code": "E-02",
           "label": "AWサッシ×RC在来外壁取合い",
-          "sub": "外部20ふかし・RC200・①直仕上 / ②断熱20＋LGS＋PB単面"
+          "sub": "外部20ふかし・RC200・①直仕上 / ②断熱20＋LGS＋PB単面",
+          "status": "published"
         },
         {
           "id": "e03-roof-parapet",
           "code": "E-03",
           "label": "屋上パラペット・防水納まり",
-          "sub": "アスファルト/シート/ウレタン・笠木・2D断面"
+          "sub": "アスファルト/シート/ウレタン・笠木・2D断面",
+          "status": "published"
         },
         {
           "id": "e04-ecp-wall",
           "code": "E-04",
           "label": "ECP 押出成形セメント板",
-          "sub": "中空ECP t=60・胴縁・Zクリップ・目地シール"
+          "sub": "中空ECP t=60・胴縁・Zクリップ・目地シール",
+          "status": "published"
         },
         {
           "id": "e05-smoke-fix-window",
           "code": "E-05",
           "label": "外装建具 上部排煙窓・下部FIX窓",
-          "sub": "段窓無目（補強鋼材）・外倒し/突き出し45°・排煙オペレーター"
+          "sub": "段窓無目（補強鋼材）・外倒し/突き出し45°・排煙オペレーター",
+          "status": "published"
         }
       ],
       "reserved": []
@@ -94,33 +104,38 @@
       "nodes": [
         {
           "id": "i02-lgs-wall",
-          "code": "02",
+          "code": "I-02",
           "label": "LGS 壁（上下固定）",
-          "sub": "65/90/100形・上端断熱"
+          "sub": "65/90/100形・上端断熱",
+          "status": "published"
         },
         {
           "id": "i04-lgs-step",
-          "code": "04",
+          "code": "I-04",
           "label": "LGS 壁×RC床段差",
-          "sub": "上段/下段定着・100/150mm"
+          "sub": "上段/下段定着・100/150mm",
+          "status": "published"
         },
         {
           "id": "i05-floor-finish",
-          "code": "05",
+          "code": "I-05",
           "label": "床仕上げ（5仕様）",
-          "sub": "金鏝・タイル・ふかし・シート・石"
+          "sub": "金鏝・タイル・ふかし・シート・石",
+          "status": "published"
         },
         {
           "id": "i07-ceiling",
-          "code": "07",
+          "code": "I-07",
           "label": "天井下地・仕上げ",
-          "sub": "石膏PB・システム・ケイカル"
+          "sub": "石膏PB・システム・ケイカル",
+          "status": "published"
         },
         {
           "id": "i08-ld-door-foot",
-          "code": "08",
+          "code": "I-08",
           "label": "LD建具（軽量ドア）右下脚部",
-          "sub": "枠FL-30埋込・SUS沓摺り/ドロップシール・旗丁番・巾木"
+          "sub": "枠FL-30埋込・SUS沓摺り/ドロップシール・旗丁番・巾木",
+          "status": "published"
         }
       ],
       "reserved": []
@@ -136,13 +151,15 @@
           "id": "x01-hydrant-lgs",
           "code": "X-01",
           "label": "屋内消火栓箱 × LGS内壁",
-          "sub": "埋込形W700×H1200×D200・□50補強柱・耐火裏貼り・65A立管"
+          "sub": "埋込形W700×H1200×D200・□50補強柱・耐火裏貼り・65A立管",
+          "status": "published"
         },
         {
           "id": "x02-lgs-slab-head",
           "code": "X-02",
           "label": "LGS スラブトゥスラブ上端定着",
-          "sub": "①スラブ直留め / ②耐火被覆大梁直下 / ③偏心・先行ピース"
+          "sub": "①スラブ直留め / ②耐火被覆大梁直下 / ③偏心・先行ピース",
+          "status": "published"
         }
       ],
       "reserved": [

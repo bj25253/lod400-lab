@@ -1,17 +1,37 @@
 import { createProceduralTextures, buildStudioEnvMap, materialFactory } from './pbr-materials.js';
 
+// --- Asset Root Resolution (Decoupled from repo subpath, domain root, or nested static entry) ---
+const APP_ROOT = new URL('../', import.meta.url);
+function resolveAsset(relPath) {
+  return new URL(relPath, APP_ROOT).href;
+}
+
+const VALID_STATUSES = new Set(['draft', 'review', 'approved', 'published']);
+const initialSearchParams = new URLSearchParams(window.location.search);
+const isCaptureMode = initialSearchParams.get('capture') === '1';
+
 const tabs = document.getElementById('node-tabs');
 const errorBox = document.getElementById('load-error');
 const nodeCache = new Map();
-let activeNode;
-let model;
+const nodeGroupMap = new Map();
+let catalogNodes = [];
+let activeNode = null;
+let model = null;
 let requestId = 0;
 let webglReady = false;
-const nodeGroupMap = new Map();
+let uiBound = false;
+let viewportBound = false;
 
 async function readJSON(response) {
   if (!response.ok) throw new Error(response.url + ' HTTP ' + response.status);
   return response.json();
+}
+
+function normalizeDisplayCode(groupCode, itemCode) {
+  if (!itemCode) return '--';
+  if (/^[A-Z]+-\d+/i.test(itemCode)) return itemCode.toUpperCase();
+  if (groupCode && /^\d+$/.test(itemCode)) return `${groupCode}-${itemCode}`;
+  return itemCode;
 }
 
 function validateLOI(data) {
@@ -22,54 +42,217 @@ function validateLOI(data) {
       data.cameraTarget?.length !== 3) {
     throw new Error('Invalid LOI: ' + data.code);
   }
+  if (data.status && !VALID_STATUSES.has(data.status)) {
+    throw new Error('Invalid LOI status: ' + data.status);
+  }
   return data;
 }
 
 async function loadNode(id) {
   if (!nodeCache.has(id)) {
     const [loi, module] = await Promise.all([
-      fetch(`./nodes/${id}/loi.json`).then(readJSON),
-      import(`../nodes/${id}/model.js`)
+      fetch(resolveAsset(`nodes/${id}/loi.json`)).then(readJSON),
+      import(resolveAsset(`nodes/${id}/model.js`))
     ]);
     if (typeof module.buildModel !== 'function') throw new Error('Missing buildModel: ' + id);
-    nodeCache.set(id, { id, loi: validateLOI(loi), buildModel: module.buildModel, build2DSection: typeof module.build2DSection === 'function' ? module.build2DSection : null });
+    nodeCache.set(id, {
+      id,
+      loi: validateLOI(loi),
+      buildModel: module.buildModel,
+      build2DSection: typeof module.build2DSection === 'function' ? module.build2DSection : null
+    });
   }
   return nodeCache.get(id);
 }
 
 function showError(error) {
+  if (!errorBox) return;
   errorBox.hidden = false;
-  errorBox.textContent = 'データを読み込めません。通信環境を確認して再読み込みしてください。 ' + error.message;
+  errorBox.textContent = 'データを読み込めません。通信環境を確認して再読み込みしてください。 ' + (error?.message || String(error));
 }
 
-async function switchModel(id) {
-  const ticket = ++requestId;
-  errorBox.hidden = true;
-  if (activeNode?.id === id) return;
+// --- URL Routing & History Sync ---
+function parseRouteFromURL() {
+  const params = new URLSearchParams(window.location.search);
+  const rawNode = params.get('node') || document.body?.dataset?.defaultNode || '';
+  const rawSpec = params.get('spec') || '';
+  const rawView = (params.get('view') || '').toLowerCase();
+  const view = rawView === '2d' || rawView === '3d' ? rawView : null;
+  return { nodeId: rawNode.trim() || null, specId: rawSpec.trim() || null, view };
+}
+
+function buildCanonicalURL(nodeId, specId, viewMode) {
   try {
-    const node = await loadNode(id);
+    const url = new URL(window.location.href);
+    if (nodeId) url.searchParams.set('node', nodeId);
+    if (specId) url.searchParams.set('spec', specId);
+    if (viewMode === '2d' || viewMode === '3d') url.searchParams.set('view', viewMode);
+    if (isCaptureMode) url.searchParams.set('capture', '1');
+    return url.toString();
+  } catch (_) {
+    const qs = new URLSearchParams();
+    if (nodeId) qs.set('node', nodeId);
+    if (specId) qs.set('spec', specId);
+    if (viewMode === '2d' || viewMode === '3d') qs.set('view', viewMode);
+    if (isCaptureMode) qs.set('capture', '1');
+    return '?' + qs.toString();
+  }
+}
+
+function syncURL(historyMode = 'replace') {
+  if (!activeNode || historyMode === 'none') return;
+  const nextUrl = buildCanonicalURL(activeNode.id, state.specId, state.viewMode);
+  const historyState = { node: activeNode.id, spec: state.specId, view: state.viewMode };
+  try {
+    if (historyMode === 'push') {
+      if (window.location.href !== nextUrl) {
+        window.history.pushState(historyState, '', nextUrl);
+      }
+    } else {
+      window.history.replaceState(historyState, '', nextUrl);
+    }
+  } catch (_) {
+    // Sandboxed iframes (e.g., about:srcdoc preview) disallow history mutations; ignore safely.
+  }
+}
+
+function updateDocumentTitle() {
+  if (!activeNode) return;
+  const meta = nodeGroupMap.get(activeNode.id);
+  const code = meta?.displayCode || activeNode.loi.code || '';
+  document.title = `${code ? code + ' ' : ''}${activeNode.loi.title} | LOD 400 LAB`;
+}
+
+function resolveInitialCamera(loi) {
+  const pc = loi.previewCamera;
+  const theta = typeof pc?.theta === 'number' ? pc.theta : Math.PI * 0.24;
+  const phi = typeof pc?.phi === 'number' ? pc.phi : Math.PI * 0.35;
+  const radius = typeof pc?.radius === 'number' ? pc.radius : overviewRadius();
+  const targetArr = Array.isArray(pc?.target) && pc.target.length === 3 ? pc.target : loi.cameraTarget;
+  return { theta, phi, radius, targetArr };
+}
+
+function applyCameraInstant(cfg) {
+  if (!webglReady || !camera || typeof THREE === 'undefined') return;
+  orbit.theta = orbit.targetTheta = cfg.theta;
+  orbit.phi = orbit.targetPhi = cfg.phi;
+  orbit.radius = orbit.targetRadius = cfg.radius;
+  orbit.target = new THREE.Vector3(...cfg.targetArr);
+  orbit.targetTarget = new THREE.Vector3(...cfg.targetArr);
+  camera.position.set(
+    orbit.target.x + orbit.radius * Math.sin(orbit.phi) * Math.sin(orbit.theta),
+    orbit.target.y + orbit.radius * Math.cos(orbit.phi),
+    orbit.target.z + orbit.radius * Math.sin(orbit.phi) * Math.cos(orbit.theta)
+  );
+  camera.lookAt(orbit.target);
+  if (renderer && scene) renderer.render(scene, camera);
+}
+
+function signalCaptureReady() {
+  if (!isCaptureMode) return;
+  window.__LOD400_CAPTURE_READY = true;
+  window.dispatchEvent(new CustomEvent('lod400:capture-ready', {
+    detail: { node: activeNode?.id, spec: state.specId, view: state.viewMode }
+  }));
+}
+
+async function switchModel(id, options = {}) {
+  const {
+    specId = null,
+    view = null,
+    historyMode = 'push',
+    force = false
+  } = options;
+
+  const validId = nodeGroupMap.has(id) ? id : catalogNodes[0]?.id;
+  if (!validId) return;
+
+  const ticket = ++requestId;
+  if (errorBox) errorBox.hidden = true;
+  if (isCaptureMode) window.__LOD400_CAPTURE_READY = false;
+
+  // Same-node route update (e.g., popstate changing spec or view)
+  if (activeNode?.id === validId && !force) {
+    const validSpec = activeNode.loi.specs.some(s => s.id === specId) ? specId : state.specId;
+    let nextView = view || state.viewMode;
+    if (nextView === '2d' && !activeNode.build2DSection) nextView = '3d';
+    if (!webglReady && activeNode.build2DSection && !view) nextView = '2d';
+    const specChanged = validSpec !== state.specId;
+    const viewChanged = nextView !== state.viewMode;
+    state.specId = validSpec;
+    state.viewMode = nextView;
+    if (specChanged) {
+      rebuildScene();
+    } else if (viewChanged) {
+      renderUI();
+      if (state.viewMode === '3d' && webglReady) setTimeout(resizeRenderer, 20);
+    }
+    syncURL(historyMode);
+    signalCaptureReady();
+    return;
+  }
+
+  try {
+    const node = await loadNode(validId);
     if (ticket !== requestId) return;
+
     activeNode = node;
-    state.specId = node.loi.defaultSpec;
+    const matchedSpec = specId && node.loi.specs.some(s => s.id === specId)
+      ? specId
+      : node.loi.defaultSpec;
+    state.specId = matchedSpec;
     state.selectedPartId = node.loi.parts[0].partId;
     state.explode = 0;
     state.clipValue = 1;
     state.ngMode = false;
-    if (!node.build2DSection) state.viewMode = '3d';
     state.layerStates = Object.create(null);
-    document.getElementById('slider-clip').value = '100';
-    orbit.targetTheta = Math.PI * 0.24;
-    orbit.targetPhi = Math.PI * 0.35;
-    orbit.targetRadius = overviewRadius();
-    orbit.target = new THREE.Vector3(...node.loi.cameraTarget);
-    orbit.targetTarget = new THREE.Vector3(...node.loi.cameraTarget);
-    if (!animFrameId) orbit.radius = orbit.targetRadius;
-    rebuildScene();
-    if (!animFrameId) {
-      bindUIEvents();
-      bindViewportEvents();
-      startLoop();
+
+    if (view === '2d' && node.build2DSection) {
+      state.viewMode = '2d';
+    } else if (view === '3d') {
+      state.viewMode = '3d';
+    } else if (!webglReady && node.build2DSection) {
+      state.viewMode = '2d';
+    } else {
+      state.viewMode = '3d';
     }
+
+    const clipSlider = document.getElementById('slider-clip');
+    if (clipSlider) clipSlider.value = '100';
+
+    if (webglReady && typeof THREE !== 'undefined') {
+      const camCfg = resolveInitialCamera(node.loi);
+      if (isCaptureMode || !animFrameId) {
+        applyCameraInstant(camCfg);
+      } else {
+        orbit.targetTheta = camCfg.theta;
+        orbit.targetPhi = camCfg.phi;
+        orbit.targetRadius = camCfg.radius;
+        orbit.target = new THREE.Vector3(...camCfg.targetArr);
+        orbit.targetTarget = new THREE.Vector3(...camCfg.targetArr);
+      }
+    }
+
+    rebuildScene();
+    updateDocumentTitle();
+    syncURL(historyMode);
+
+    if (!uiBound) {
+      bindUIEvents();
+      uiBound = true;
+    }
+    if (webglReady) {
+      if (!viewportBound) {
+        bindViewportEvents();
+        viewportBound = true;
+      }
+      if (isCaptureMode) {
+        applyCameraInstant(resolveInitialCamera(node.loi));
+      } else if (!animFrameId) {
+        startLoop();
+      }
+    }
+    signalCaptureReady();
   } catch (error) {
     if (ticket === requestId) showError(error);
   }
@@ -117,19 +300,62 @@ function bindSidebarToggle() {
   });
 }
 
+function bindCopyLinkButton() {
+  const btn = document.getElementById('btn-copy-link');
+  const labelEl = document.getElementById('btn-copy-link-label');
+  if (!btn) return;
+  let resetTimer = null;
+  btn.addEventListener('click', async () => {
+    if (!activeNode) return;
+    const shareUrl = buildCanonicalURL(activeNode.id, state.specId, state.viewMode);
+    let copied = false;
+    try {
+      if (navigator.clipboard?.writeText) {
+        await navigator.clipboard.writeText(shareUrl);
+        copied = true;
+      }
+    } catch (_) {
+      copied = false;
+    }
+    if (!copied) {
+      try {
+        const ta = document.createElement('textarea');
+        ta.value = shareUrl;
+        ta.setAttribute('readonly', '');
+        ta.style.position = 'fixed';
+        ta.style.opacity = '0';
+        document.body.appendChild(ta);
+        ta.select();
+        copied = document.execCommand('copy');
+        document.body.removeChild(ta);
+      } catch (_) {
+        copied = false;
+      }
+    }
+    if (labelEl) {
+      labelEl.textContent = copied ? 'コピーしました' : 'コピー失敗';
+      clearTimeout(resetTimer);
+      resetTimer = setTimeout(() => { labelEl.textContent = 'リンクコピー'; }, 1800);
+    }
+  });
+}
+
 async function initCatalog() {
-  const data = await fetch('./nodes/catalog.json').then(readJSON);
+  const data = await fetch(resolveAsset('nodes/catalog.json')).then(readJSON);
   const groups = Array.isArray(data.groups)
     ? data.groups
     : [{ id: 'all', code: 'ALL', label: '全ノード', subtitle: '', accent: 'sky', nodes: data.nodes || [], reserved: [] }];
 
-  const allNodes = [];
+  catalogNodes = [];
+  nodeGroupMap.clear();
   let totalReserved = 0;
   tabs.innerHTML = '';
 
   for (const grp of groups) {
     const accent = GROUP_ACCENTS[grp.accent] || GROUP_ACCENTS.sky;
-    const gNodes = grp.nodes || [];
+    const rawNodes = grp.nodes || [];
+    // Only surface published nodes (or legacy entries without status) in public catalog
+    const gNodes = rawNodes.filter(item => !item.status || item.status === 'published');
     const gReserved = grp.reserved || [];
     totalReserved += gReserved.length;
 
@@ -177,8 +403,9 @@ async function initCatalog() {
 
     for (const item of gNodes) {
       if (!/^[a-z0-9-]+$/.test(item.id) || !item.label) throw new Error('Invalid catalog node: ' + item.id);
-      allNodes.push(item);
-      nodeGroupMap.set(item.id, { group: grp, item, accent });
+      const displayCode = normalizeDisplayCode(grp.code, item.code);
+      catalogNodes.push(item);
+      nodeGroupMap.set(item.id, { group: grp, item, accent, displayCode });
 
       const btn = document.createElement('button');
       btn.type = 'button';
@@ -187,7 +414,7 @@ async function initCatalog() {
 
       const num = document.createElement('span');
       num.className = 'catalog-node-code font-mono-tech text-[10px] font-semibold px-1.5 py-0.5 rounded border shrink-0 mt-0.5';
-      num.textContent = item.code || '--';
+      num.textContent = displayCode;
 
       const info = document.createElement('div');
       info.className = 'min-w-0 flex-1';
@@ -199,7 +426,8 @@ async function initCatalog() {
       btn.append(num, info);
       btn.addEventListener('click', () => {
         document.body.classList.remove('mobile-drawer-open');
-        if (webglReady) switchModel(item.id);
+        // Works both with WebGL and in WebGL-free 2D/LOI mode!
+        switchModel(item.id, { view: state.viewMode === '2d' ? '2d' : null, historyMode: 'push' });
       });
       body.appendChild(btn);
     }
@@ -228,13 +456,28 @@ async function initCatalog() {
     tabs.appendChild(section);
   }
 
-  if (!allNodes.length || new Set(allNodes.map(n => n.id)).size !== allNodes.length) {
+  if (!catalogNodes.length || new Set(catalogNodes.map(n => n.id)).size !== catalogNodes.length) {
     throw new Error('Invalid catalog');
   }
   const countEl = document.getElementById('catalog-count');
-  if (countEl) countEl.textContent = allNodes.length + ' / ' + (allNodes.length + totalReserved) + ' 収録';
+  if (countEl) countEl.textContent = catalogNodes.length + ' / ' + (catalogNodes.length + totalReserved) + ' 収録';
 
-  if (webglReady) await switchModel(allNodes[0].id);
+  const initialRoute = parseRouteFromURL();
+  const targetId = initialRoute.nodeId && nodeGroupMap.has(initialRoute.nodeId)
+    ? initialRoute.nodeId
+    : catalogNodes[0].id;
+  await switchModel(targetId, {
+    specId: initialRoute.specId,
+    view: initialRoute.view,
+    historyMode: 'replace',
+    force: true
+  });
+
+  window.addEventListener('popstate', () => {
+    const route = parseRouteFromURL();
+    const id = route.nodeId && nodeGroupMap.has(route.nodeId) ? route.nodeId : catalogNodes[0].id;
+    switchModel(id, { specId: route.specId, view: route.view, historyMode: 'none' });
+  });
 }
 
 // --- Application State ---
@@ -243,10 +486,10 @@ const state = {
   selectedPartId: null,
   explode: 0,
   clipValue: 1,
-  clipAxis: 'x',      // 'x' | 'y' | 'z'
+  clipAxis: 'x',         // 'x' | 'y' | 'z'
   ngMode: false,
-  renderMode: 'pbr',  // 'pbr' | 'teach' | 'xray'
-  viewMode: '3d',     // '3d' | '2d'
+  renderMode: 'pbr',     // 'pbr' | 'teach' | 'xray'
+  viewMode: '3d',        // '3d' | '2d'
   steelFinish: 'primer', // 'primer' | 'raw'
   layerStates: Object.create(null)
 };
@@ -283,10 +526,18 @@ const tooltip = document.getElementById('hover-tooltip');
 const hoverName = document.getElementById('hover-name');
 const hoverSpec = document.getElementById('hover-spec');
 
-// --- Init Three.js ---
+// --- Init Three.js (Graceful WebGL Failure Without Blocking 2D/LOI) ---
 function initThree() {
+  if (typeof THREE === 'undefined' || !canvas || !container) {
+    return false;
+  }
   try {
-    renderer = new THREE.WebGLRenderer({ canvas: canvas, antialias: true, alpha: true });
+    renderer = new THREE.WebGLRenderer({
+      canvas: canvas,
+      antialias: true,
+      alpha: true,
+      preserveDrawingBuffer: isCaptureMode
+    });
     renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
     renderer.localClippingEnabled = true;
     renderer.shadowMap.enabled = true;
@@ -294,7 +545,7 @@ function initThree() {
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
     renderer.toneMappingExposure = 1.18;
   } catch (err) {
-    document.getElementById('webgl-fallback').classList.remove('hidden');
+    renderer = null;
     return false;
   }
 
@@ -340,13 +591,16 @@ function initThree() {
 
   resizeRenderer();
   window.addEventListener('resize', resizeRenderer);
-  new ResizeObserver(resizeRenderer).observe(container);
+  if (typeof ResizeObserver !== 'undefined') {
+    new ResizeObserver(resizeRenderer).observe(container);
+  }
   return true;
 }
 
 // Reserve space for overlays, especially on portrait screens.
 function overviewRadius() {
-  return Math.max(7.55, 7.1 / camera.aspect, container.clientWidth < 720 ? 9.4 : 0);
+  if (!camera || !container) return 7.55;
+  return Math.max(7.55, 7.1 / Math.max(camera.aspect, 0.4), container.clientWidth < 720 ? 9.4 : 0);
 }
 
 function resizeRenderer() {
@@ -362,6 +616,7 @@ function resizeRenderer() {
 }
 
 function clearRoot() {
+  if (!rootGroup) return;
   const resources = new Set();
   rootGroup.traverse(obj => {
     if (obj.geometry) resources.add(obj.geometry);
@@ -374,7 +629,7 @@ function clearRoot() {
   resources.forEach(resource => { if (typeof resource.dispose === 'function') resource.dispose(); });
   partGroups = Object.create(null);
   hoveredPartId = null;
-  tooltip.classList.add('hidden');
+  tooltip?.classList.add('hidden');
 }
 
 function registerPart(partId, group) {
@@ -394,29 +649,34 @@ function registerPart(partId, group) {
 }
 
 function rebuildScene() {
-  clearRoot();
+  if (!activeNode) return;
   const { loi, buildModel } = activeNode;
   const spec = loi.specs.find(s => s.id === state.specId) || loi.specs[0];
-  // Apply specification overrides to the view, keeping the cached LOI immutable.
+  state.specId = spec.id;
+  // Always construct immutable view model so LOI Inspector & 2D SVG work even without WebGL
   model = {
     ...loi,
     parts: loi.parts.map(p => ({ ...p, spec: spec.partSpecs?.[p.partId] ?? p.spec }))
   };
-  ngVisualGroup = buildModel({
-    model, spec, registerPart, clipPlane, createSmartMaterial: materialFactory(state, clipPlane)
-  });
-  if (ngVisualGroup) rootGroup.add(ngVisualGroup);
-  if (Object.keys(partGroups).length !== model.parts.length) throw new Error('Incomplete part registration');
-  if (!orbit.target) orbit.target = new THREE.Vector3(...model.cameraTarget);
-  if (!orbit.targetTarget) orbit.targetTarget = new THREE.Vector3(...model.cameraTarget);
-  applyTransformStates();
+
+  if (webglReady && rootGroup) {
+    clearRoot();
+    ngVisualGroup = buildModel({
+      model, spec, registerPart, clipPlane, createSmartMaterial: materialFactory(state, clipPlane)
+    });
+    if (ngVisualGroup) rootGroup.add(ngVisualGroup);
+    if (Object.keys(partGroups).length !== model.parts.length) throw new Error('Incomplete part registration');
+    if (!orbit.target) orbit.target = new THREE.Vector3(...model.cameraTarget);
+    if (!orbit.targetTarget) orbit.targetTarget = new THREE.Vector3(...model.cameraTarget);
+    applyTransformStates();
+  }
   renderUI();
 }
 
-// --- Apply Explode, Clipping, Visibility, Highlight & NG Mode ---
+// --- Apply Clipping, Visibility & Highlight (No-op safely when WebGL unavailable) ---
 function applyTransformStates() {
+  if (!webglReady || !clipPlane || !model) return;
 
-  // Update Clipping Plane Axis & Constant
   if (state.clipAxis === 'x') clipPlane.normal.set(-1, 0, 0);
   else if (state.clipAxis === 'y') clipPlane.normal.set(0, -1, 0);
   else clipPlane.normal.set(0, 0, -1);
@@ -492,6 +752,15 @@ function apply2DTransform() {
   if (stage) stage.style.transform = `translate(${view2D.x}px, ${view2D.y}px) scale(${view2D.scale})`;
   const resetBtn = document.getElementById('zoom2d-reset');
   if (resetBtn) resetBtn.textContent = Math.round(view2D.scale * 100) + '%';
+}
+
+function setViewMode(m, historyMode = 'replace') {
+  if (m === '2d' && !activeNode?.build2DSection) return;
+  state.viewMode = m;
+  if (m === '2d') { view2D.scale = 1; view2D.x = 0; view2D.y = 0; }
+  renderUI();
+  syncURL(historyMode);
+  if (m === '3d' && webglReady) setTimeout(resizeRenderer, 20);
 }
 
 function bind2DViewportEvents() {
@@ -592,16 +861,10 @@ function bind2DViewportEvents() {
     apply2DTransform();
   });
 
-  const setViewMode = (m) => {
-    if (m === '2d' && !activeNode?.build2DSection) return;
-    state.viewMode = m;
-    if (m === '2d') { view2D.scale = 1; view2D.x = 0; view2D.y = 0; }
-    renderUI();
-    if (m === '3d') setTimeout(resizeRenderer, 20);
-  };
-  document.getElementById('view-mode-3d')?.addEventListener('click', () => setViewMode('3d'));
-  document.getElementById('view-mode-2d')?.addEventListener('click', () => setViewMode('2d'));
-  document.getElementById('btn-toggle-2d')?.addEventListener('click', () => setViewMode(state.viewMode === '2d' ? '3d' : '2d'));
+  document.getElementById('view-mode-3d')?.addEventListener('click', () => setViewMode('3d', 'replace'));
+  document.getElementById('view-mode-2d')?.addEventListener('click', () => setViewMode('2d', 'replace'));
+  document.getElementById('btn-toggle-2d')?.addEventListener('click', () => setViewMode(state.viewMode === '2d' ? '3d' : '2d', 'replace'));
+  document.getElementById('btn-fallback-2d')?.addEventListener('click', () => setViewMode('2d', 'replace'));
 }
 
 function sync2DView() {
@@ -614,6 +877,9 @@ function sync2DView() {
   const renderModes = document.getElementById('render-modes');
   const camTools = document.getElementById('camera-tools');
   const sceneInfo = document.getElementById('scene-info');
+  const fallbackBox = document.getElementById('webgl-fallback');
+  const fallback2dBtn = document.getElementById('btn-fallback-2d');
+  const notice2d = document.getElementById('webgl-2d-notice');
 
   if (!has2D) state.viewMode = '3d';
   const is2D = has2D && state.viewMode === '2d';
@@ -640,14 +906,21 @@ function sync2DView() {
   }
 
   if (vp2d) vp2d.classList.toggle('hidden', !is2D);
-  if (canvas) canvas.style.display = is2D ? 'none' : 'block';
+  if (fallbackBox) fallbackBox.classList.toggle('hidden', webglReady || is2D);
+  if (fallback2dBtn) {
+    fallback2dBtn.classList.toggle('hidden', !has2D);
+    fallback2dBtn.classList.toggle('inline-flex', has2D);
+  }
+  if (notice2d) notice2d.classList.toggle('hidden', webglReady || !is2D);
+
+  if (canvas) canvas.style.display = (is2D || !webglReady) ? 'none' : 'block';
   const hoverTip = document.getElementById('hover-tooltip');
-  if (hoverTip && is2D) hoverTip.classList.add('hidden');
+  if (hoverTip && (is2D || !webglReady)) hoverTip.classList.add('hidden');
   const legend3d = document.getElementById('quick-legend-3d');
-  if (legend3d) legend3d.style.display = is2D ? 'none' : '';
-  if (renderModes) renderModes.style.display = is2D ? 'none' : '';
-  if (camTools) camTools.style.display = is2D ? 'none' : '';
-  if (sceneInfo) sceneInfo.style.display = is2D ? 'none' : '';
+  if (legend3d) legend3d.style.display = (is2D || !webglReady) ? 'none' : '';
+  if (renderModes) renderModes.style.display = (is2D || !webglReady) ? 'none' : '';
+  if (camTools) camTools.style.display = (is2D || !webglReady) ? 'none' : '';
+  if (sceneInfo) sceneInfo.style.display = (is2D || !webglReady) ? 'none' : '';
 
   if (is2D && stage) {
     const sp = model.specs.find(s => s.id === state.specId) || model.specs[0];
@@ -657,15 +930,17 @@ function sync2DView() {
 }
 
 function renderUI() {
+  if (!activeNode || !model) return;
   const meta = nodeGroupMap.get(activeNode.id);
+  const displayCode = meta?.displayCode || model.code;
   const bcGroup = document.getElementById('bc-group');
   const bcNode = document.getElementById('bc-node');
   if (meta && bcGroup && bcNode) {
     bcGroup.textContent = meta.group.code + ' ' + meta.group.label;
     bcGroup.className = 'font-mono-tech text-[10px] font-semibold px-1.5 py-0.5 rounded border shrink-0 ' + meta.accent.badge;
-    bcNode.textContent = (meta.item.code ? meta.item.code + ' ' : '') + meta.item.label;
+    bcNode.textContent = (displayCode ? displayCode + ' ' : '') + meta.item.label;
     const bcMob = document.getElementById('bc-mobile-node');
-    if (bcMob) bcMob.textContent = (meta.item.code ? meta.item.code + ' ' : '') + meta.item.label;
+    if (bcMob) bcMob.textContent = (displayCode ? displayCode + ' ' : '') + meta.item.label;
   }
 
   for (const tab of tabs.querySelectorAll('.catalog-node-btn')) {
@@ -694,40 +969,51 @@ function renderUI() {
       : 'px-2.5 py-1 rounded-lg text-[11px] font-medium transition-all text-slate-300 hover:text-white hover:bg-slate-800';
   });
 
-  const modeLabels = { pbr: 'PBR リアル鋼材', teach: '教学カラー', xray: 'X線透過' };
-  document.getElementById('style-btn-label').textContent = modeLabels[state.renderMode];
+  const modeLabels = { pbr: 'PBR リアル鋼材', teach: '教材カラー', xray: 'X線透過' };
+  const styleBtnLabel = document.getElementById('style-btn-label');
+  if (styleBtnLabel) styleBtnLabel.textContent = webglReady ? modeLabels[state.renderMode] : '3D 無効（WebGL非対応）';
+
+  const clipSlider = document.getElementById('slider-clip');
+  const styleBtn = document.getElementById('btn-toggle-style');
+  if (clipSlider) clipSlider.disabled = !webglReady;
+  if (styleBtn) styleBtn.disabled = !webglReady;
 
   // Axis buttons
   ['x', 'y', 'z'].forEach(function (ax) {
     const el = document.getElementById('axis-' + ax);
     if (!el) return;
+    el.disabled = !webglReady;
     el.className = state.clipAxis === ax
       ? 'px-1.5 py-0.5 rounded bg-sky-500 text-slate-950 font-semibold'
       : 'px-1.5 py-0.5 rounded text-slate-400 hover:text-white';
   });
 
-  // Finish toggle visibility (only for steel model in PBR mode)
+  // Finish toggle visibility (only for steel model in PBR mode with WebGL)
   const finishWrap = document.getElementById('finish-wrap');
-  if (model.steelFinish && state.renderMode === 'pbr') {
-    finishWrap.classList.remove('hidden');
-    document.getElementById('finish-primer').className = state.steelFinish === 'primer'
-      ? 'px-2.5 py-1.5 rounded-lg text-[11px] font-medium border border-sky-400/70 bg-sky-500/15 text-sky-200 transition-all'
-      : 'px-2.5 py-1.5 rounded-lg text-[11px] font-medium border border-slate-700 bg-slate-900/70 text-slate-300 hover:border-slate-500 transition-all';
-    document.getElementById('finish-raw').className = state.steelFinish === 'raw'
-      ? 'px-2.5 py-1.5 rounded-lg text-[11px] font-medium border border-sky-400/70 bg-sky-500/15 text-sky-200 transition-all'
-      : 'px-2.5 py-1.5 rounded-lg text-[11px] font-medium border border-slate-700 bg-slate-900/70 text-slate-300 hover:border-slate-500 transition-all';
-  } else {
-    finishWrap.classList.add('hidden');
+  if (finishWrap) {
+    if (webglReady && model.steelFinish && state.renderMode === 'pbr') {
+      finishWrap.classList.remove('hidden');
+      document.getElementById('finish-primer').className = state.steelFinish === 'primer'
+        ? 'px-2.5 py-1.5 rounded-lg text-[11px] font-medium border border-sky-400/70 bg-sky-500/15 text-sky-200 transition-all'
+        : 'px-2.5 py-1.5 rounded-lg text-[11px] font-medium border border-slate-700 bg-slate-900/70 text-slate-300 hover:border-slate-500 transition-all';
+      document.getElementById('finish-raw').className = state.steelFinish === 'raw'
+        ? 'px-2.5 py-1.5 rounded-lg text-[11px] font-medium border border-sky-400/70 bg-sky-500/15 text-sky-200 transition-all'
+        : 'px-2.5 py-1.5 rounded-lg text-[11px] font-medium border border-slate-700 bg-slate-900/70 text-slate-300 hover:border-slate-500 transition-all';
+    } else {
+      finishWrap.classList.add('hidden');
+    }
   }
 
   // Scene header overlay
-  document.getElementById('scene-code').textContent = model.code;
+  document.getElementById('scene-code').textContent = displayCode;
   document.getElementById('scene-lod').textContent = model.lod;
   document.getElementById('scene-title').textContent = model.title;
   document.getElementById('scene-subtitle').textContent = model.subtitle;
 
   // Sliders readout
-  document.getElementById('clip-val').textContent = state.clipValue >= 0.99 ? 'OFF' : state.clipAxis.toUpperCase() + '軸 ' + Math.round((1 - state.clipValue) * 100) + '%';
+  document.getElementById('clip-val').textContent = !webglReady
+    ? '3D専用'
+    : (state.clipValue >= 0.99 ? 'OFF' : state.clipAxis.toUpperCase() + '軸 ' + Math.round((1 - state.clipValue) * 100) + '%');
 
   // Spec options (Multi-Axis Switcher OR Standard 1D Grid)
   const specWrap = document.getElementById('spec-options');
@@ -756,7 +1042,6 @@ function renderUI() {
       let hasDisabled = false;
       axis.options.forEach(function (opt) {
         const isActive = curAxes[axis.key] === opt.value;
-        // Exact match if we switch this axis to opt.value while keeping other axes
         const exactMatch = model.specs.find(sp => {
           if (!sp.axes) return false;
           return model.specAxes.every(a => {
@@ -764,7 +1049,6 @@ function renderUI() {
             return sp.axes[a.key] === want;
           });
         });
-        // Primary axis (axisIdx === 0) can auto-snap secondary axes to nearest valid spec
         const fallbackMatch = axisIdx === 0 ? model.specs.find(sp => sp.axes && sp.axes[axis.key] === opt.value) : null;
         const targetSpec = exactMatch || fallbackMatch;
         const disabled = !targetSpec;
@@ -788,6 +1072,7 @@ function renderUI() {
             if (state.specId !== targetSpec.id) {
               state.specId = targetSpec.id;
               rebuildScene();
+              syncURL('replace');
             }
           });
         }
@@ -801,7 +1086,6 @@ function renderUI() {
       specWrap.appendChild(row);
     });
 
-    // Active resolved spec summary strip
     const summary = document.createElement('div');
     summary.className = 'rounded-lg bg-slate-900/85 border border-slate-800 px-2.5 py-1.5 space-y-0.5';
     summary.append(
@@ -824,8 +1108,11 @@ function renderUI() {
         label(sp.desc, 'text-[10px] text-slate-400 truncate mt-0.5')
       );
       btn.addEventListener('click', function () {
-        state.specId = sp.id;
-        rebuildScene();
+        if (state.specId !== sp.id) {
+          state.specId = sp.id;
+          rebuildScene();
+          syncURL('replace');
+        }
       });
       specWrap.appendChild(btn);
     });
@@ -878,6 +1165,7 @@ function renderUI() {
 
     const ghostBtn = document.createElement('button');
     ghostBtn.type = 'button';
+    ghostBtn.disabled = !webglReady;
     ghostBtn.title = '透過表示';
     ghostBtn.className = 'px-1.5 py-1 rounded text-[10px] font-medium transition-colors ' +
       (ls === 'ghost' ? 'bg-amber-500/25 text-amber-300 border border-amber-500/40' : 'bg-slate-800 text-slate-400 hover:text-white');
@@ -890,6 +1178,7 @@ function renderUI() {
 
     const visBtn = document.createElement('button');
     visBtn.type = 'button';
+    visBtn.disabled = !webglReady;
     visBtn.title = '表示/非表示';
     visBtn.className = 'px-1.5 py-1 rounded text-[10px] font-medium transition-colors ' +
       (ls === 'hidden' ? 'bg-rose-500/20 text-rose-300 border border-rose-500/40' : 'bg-slate-800 text-slate-300 hover:text-white');
@@ -902,6 +1191,7 @@ function renderUI() {
 
     const solo = document.createElement('button');
     solo.type = 'button';
+    solo.disabled = !webglReady;
     solo.title = 'この部材のみ表示';
     solo.textContent = '単独';
     solo.className = 'px-1.5 py-1 rounded text-[10px] bg-slate-800 text-slate-300 hover:text-white';
@@ -925,6 +1215,7 @@ function renderUI() {
 
 // --- Viewport Pointer & Raycasting ---
 function bindViewportEvents() {
+  if (!webglReady || !canvas || typeof THREE === 'undefined') return;
   function setPointer(event) {
     const rect = canvas.getBoundingClientRect();
     pointer.x = ((event.clientX - rect.left) / rect.width) * 2 - 1;
@@ -1097,6 +1388,7 @@ function pickPartAtPointer() {
 
 // --- Render Loop ---
 function startLoop() {
+  if (!webglReady) return;
   if (animFrameId) cancelAnimationFrame(animFrameId);
   function tick(time) {
     animFrameId = requestAnimationFrame(tick);
@@ -1127,31 +1419,36 @@ function startLoop() {
 // --- Bind UI Events ---
 function bindUIEvents() {
   function setRenderMode(mode) {
+    if (!webglReady) return;
     state.renderMode = mode;
     rebuildScene();
   }
 
-  document.getElementById('render-pbr').addEventListener('click', function () { setRenderMode('pbr'); });
-  document.getElementById('render-teach').addEventListener('click', function () { setRenderMode('teach'); });
-  document.getElementById('render-xray').addEventListener('click', function () { setRenderMode('xray'); });
+  document.getElementById('render-pbr')?.addEventListener('click', function () { setRenderMode('pbr'); });
+  document.getElementById('render-teach')?.addEventListener('click', function () { setRenderMode('teach'); });
+  document.getElementById('render-xray')?.addEventListener('click', function () { setRenderMode('xray'); });
 
-  document.getElementById('btn-toggle-style').addEventListener('click', function () {
+  document.getElementById('btn-toggle-style')?.addEventListener('click', function () {
+    if (!webglReady) return;
     const order = ['pbr', 'teach', 'xray'];
     const next = order[(order.indexOf(state.renderMode) + 1) % order.length];
     setRenderMode(next);
   });
 
-  document.getElementById('finish-primer').addEventListener('click', function () {
+  document.getElementById('finish-primer')?.addEventListener('click', function () {
+    if (!webglReady) return;
     state.steelFinish = 'primer';
     rebuildScene();
   });
-  document.getElementById('finish-raw').addEventListener('click', function () {
+  document.getElementById('finish-raw')?.addEventListener('click', function () {
+    if (!webglReady) return;
     state.steelFinish = 'raw';
     rebuildScene();
   });
 
   ['x', 'y', 'z'].forEach(function (ax) {
-    document.getElementById('axis-' + ax).addEventListener('click', function () {
+    document.getElementById('axis-' + ax)?.addEventListener('click', function () {
+      if (!webglReady) return;
       state.clipAxis = ax;
       if (state.clipValue >= 0.99) {
         state.clipValue = 0.55;
@@ -1162,23 +1459,26 @@ function bindUIEvents() {
     });
   });
 
-  document.getElementById('slider-clip').addEventListener('input', function (e) {
+  document.getElementById('slider-clip')?.addEventListener('input', function (e) {
+    if (!webglReady) return;
     state.clipValue = Number(e.target.value) / 100;
     document.getElementById('clip-val').textContent = state.clipValue >= 0.99 ? 'OFF' : state.clipAxis.toUpperCase() + '軸 ' + Math.round((1 - state.clipValue) * 100) + '%';
     applyTransformStates();
   });
 
-  document.getElementById('btn-reset-controls').addEventListener('click', function () {
+  document.getElementById('btn-reset-controls')?.addEventListener('click', function () {
     state.explode = 0;
     state.clipValue = 1;
     state.ngMode = false;
-    document.getElementById('slider-clip').value = '100';
+    const clipSlider = document.getElementById('slider-clip');
+    if (clipSlider) clipSlider.value = '100';
     Object.keys(state.layerStates).forEach(function (k) { state.layerStates[k] = 'visible'; });
     applyTransformStates();
     renderUI();
   });
 
-  document.getElementById('btn-show-all').addEventListener('click', function () {
+  document.getElementById('btn-show-all')?.addEventListener('click', function () {
+    if (!model) return;
     model.parts.forEach(function (p) { state.layerStates[p.partId] = 'visible'; });
     applyTransformStates();
     renderUI();
@@ -1187,34 +1487,32 @@ function bindUIEvents() {
   function resetTarget() {
     if (orbit.targetTarget && model?.cameraTarget) orbit.targetTarget.set(...model.cameraTarget);
   }
-  // Camera Presets
-  document.getElementById('cam-iso').addEventListener('click', function () {
+  document.getElementById('cam-iso')?.addEventListener('click', function () {
     resetTarget(); orbit.targetTheta = Math.PI * 0.24; orbit.targetPhi = Math.PI * 0.35; orbit.targetRadius = overviewRadius();
   });
-  document.getElementById('cam-front').addEventListener('click', function () {
+  document.getElementById('cam-front')?.addEventListener('click', function () {
     resetTarget(); orbit.targetTheta = 0; orbit.targetPhi = Math.PI * 0.5; orbit.targetRadius = 5.4;
   });
-  document.getElementById('cam-side').addEventListener('click', function () {
+  document.getElementById('cam-side')?.addEventListener('click', function () {
     resetTarget(); orbit.targetTheta = Math.PI * 0.5; orbit.targetPhi = Math.PI * 0.5; orbit.targetRadius = 5.4;
   });
-  document.getElementById('cam-top').addEventListener('click', function () {
+  document.getElementById('cam-top')?.addEventListener('click', function () {
     resetTarget(); orbit.targetTheta = Math.PI * 0.24; orbit.targetPhi = 0.2; orbit.targetRadius = 6.5;
   });
-  document.getElementById('cam-detail').addEventListener('click', function () {
+  document.getElementById('cam-detail')?.addEventListener('click', function () {
     resetTarget(); orbit.targetTheta = Math.PI * 0.16; orbit.targetPhi = Math.PI * 0.44; orbit.targetRadius = 2.6;
   });
-  document.getElementById('cam-reset').addEventListener('click', function () {
+  document.getElementById('cam-reset')?.addEventListener('click', function () {
     resetTarget(); orbit.targetTheta = Math.PI * 0.24; orbit.targetPhi = Math.PI * 0.35; orbit.targetRadius = overviewRadius();
   });
-
 }
 
 function bindAbout() {
-  // About Modal
   const modal = document.getElementById('about-modal');
-  document.getElementById('btn-about').addEventListener('click', function () { modal.classList.remove('hidden'); });
-  document.getElementById('btn-close-modal').addEventListener('click', function () { modal.classList.add('hidden'); });
-  document.getElementById('btn-modal-ok').addEventListener('click', function () { modal.classList.add('hidden'); });
+  if (!modal) return;
+  document.getElementById('btn-about')?.addEventListener('click', function () { modal.classList.remove('hidden'); });
+  document.getElementById('btn-close-modal')?.addEventListener('click', function () { modal.classList.add('hidden'); });
+  document.getElementById('btn-modal-ok')?.addEventListener('click', function () { modal.classList.add('hidden'); });
   modal.addEventListener('click', function (e) {
     if (e.target === modal) modal.classList.add('hidden');
   });
@@ -1223,8 +1521,24 @@ function bindAbout() {
   });
 }
 
-canvas.addEventListener('contextmenu', event => event.preventDefault());
+// --- Public Read-Only Viewer / Capture API (P1 Reservation) ---
+window.__LOD400_VIEWER = {
+  getState: () => ({
+    nodeId: activeNode?.id || null,
+    specId: state.specId,
+    viewMode: state.viewMode,
+    webglReady,
+    isCaptureMode
+  }),
+  isCaptureReady: () => Boolean(window.__LOD400_CAPTURE_READY),
+  getCanonicalURL: () => activeNode ? buildCanonicalURL(activeNode.id, state.specId, state.viewMode) : window.location.href,
+  setCameraInstant: (cfg) => applyCameraInstant(cfg)
+};
+
+if (isCaptureMode) document.body.classList.add('capture-mode');
+canvas?.addEventListener('contextmenu', event => event.preventDefault());
 bindAbout();
+bindCopyLinkButton();
 window.lucide?.createIcons();
 bindSidebarToggle();
 bind2DViewportEvents();
