@@ -13,28 +13,84 @@
           "code": "S-01",
           "label": "S造 柱梁接合部",
           "sub": "通しダイアフラム・高力ボルト",
-          "status": "published"
+          "status": "published",
+          "specCount": 3,
+          "has3D": true,
+          "has2D": true,
+          "tags": [
+            "S",
+            "構造・躯体",
+            "S-01",
+            "角形鋼管柱",
+            "通しダイアフラム",
+            "裏当て金",
+            "ガセットプレート",
+            "H形鋼梁"
+          ],
+          "thumb": "assets/thumbs/s01-diaphragm.svg"
         },
         {
           "id": "s03-deck-beam",
           "code": "S-03",
           "label": "QLデッキ×大梁・小梁",
           "sub": "直交/平行・小梁段差/フラット",
-          "status": "published"
+          "status": "published",
+          "specCount": 6,
+          "has3D": true,
+          "has2D": true,
+          "tags": [
+            "S",
+            "構造・躯体",
+            "S-03",
+            "鉄骨大梁",
+            "鉄骨小梁 ＆ ガセット定着",
+            "QLデッキ A",
+            "QLデッキ B",
+            "頭付きスタッド ＆ 焼抜き栓溶接"
+          ],
+          "thumb": "assets/thumbs/s03-deck-beam.svg"
         },
         {
           "id": "s06-rc-fg-beam",
           "code": "S-06",
           "label": "RC基礎外周梁",
           "sub": "かぶり・ふかし・増し打ち",
-          "status": "published"
+          "status": "published",
+          "specCount": 5,
+          "has3D": true,
+          "has2D": true,
+          "tags": [
+            "S",
+            "構造・躯体",
+            "S-06",
+            "基礎外周梁 構造躯体",
+            "配筋",
+            "① かぶり厚さ",
+            "② 天端増し打ち",
+            "③ 側ふかし・下ふかし"
+          ],
+          "thumb": "assets/thumbs/s06-rc-fg-beam.svg"
         },
         {
           "id": "s07-steel-stair",
           "code": "S-07",
           "label": "S造 現場鉄骨階段（1F〜+3m）",
           "sub": "土間コン・□250柱・ささら・2D断面/平面",
-          "status": "published"
+          "status": "published",
+          "specCount": 3,
+          "has3D": true,
+          "has2D": true,
+          "tags": [
+            "S",
+            "構造・躯体",
+            "S-07",
+            "1F土間コン・基礎RC小梁",
+            "鉄骨柱 □-250×250×2本",
+            "踊り場受小梁 H-250×125",
+            "吹付け耐火被覆",
+            "内側ささら桁"
+          ],
+          "thumb": "assets/thumbs/s07-steel-stair.svg"
         }
       ],
       "reserved": [
@@ -62,35 +118,104 @@
           "code": "E-01",
           "label": "ALC＋内壁組合せ外壁",
           "sub": "RC立上・ALC・内断熱・クリアランス・LGS＋PB×2",
-          "status": "published"
+          "status": "published",
+          "specCount": 2,
+          "has3D": true,
+          "has2D": true,
+          "tags": [
+            "E",
+            "外装・防水",
+            "E-01",
+            "RC床スラブ・RC立上り",
+            "ALC外壁パネル t=100",
+            "内断熱材",
+            "軽鉄下地 LGS-65",
+            "内壁石膏ボード PB-12.5×2層"
+          ],
+          "thumb": "assets/thumbs/e01-alc-wall.svg"
         },
         {
           "id": "e02-aw-rc-wall",
           "code": "E-02",
           "label": "AWサッシ×RC在来外壁取合い",
           "sub": "外部20ふかし・RC200・①直仕上 / ②断熱20＋LGS＋PB単面",
-          "status": "published"
+          "status": "published",
+          "specCount": 2,
+          "has3D": true,
+          "has2D": true,
+          "tags": [
+            "E",
+            "外装・防水",
+            "E-02",
+            "RC在来外壁 t=200",
+            "外部ふかし t=20・外下がり1/6アルミ水切り",
+            "サッシ廻りトロ詰め t=25・溶接アンカー",
+            "AWアルミサッシ・複層ガラス",
+            "室内側納まり"
+          ],
+          "thumb": "assets/thumbs/e02-aw-rc-wall.svg"
         },
         {
           "id": "e03-roof-parapet",
           "code": "E-03",
           "label": "屋上パラペット・防水納まり",
           "sub": "アスファルト/シート/ウレタン・笠木・2D断面",
-          "status": "published"
+          "status": "published",
+          "specCount": 3,
+          "has3D": true,
+          "has2D": true,
+          "tags": [
+            "E",
+            "外装・防水",
+            "E-03",
+            "RC屋上躯体・パラペット",
+            "断熱材・勾配下地・面木",
+            "屋上防水層・離隔保護板・水切り斜面",
+            "アルミ笠木・アゴ下押え金物"
+          ],
+          "thumb": "assets/thumbs/e03-roof-parapet.svg"
         },
         {
           "id": "e04-ecp-wall",
           "code": "E-04",
           "label": "ECP 押出成形セメント板",
           "sub": "中空ECP t=60・胴縁・Zクリップ・目地シール",
-          "status": "published"
+          "status": "published",
+          "specCount": 2,
+          "has3D": true,
+          "has2D": true,
+          "tags": [
+            "E",
+            "外装・防水",
+            "E-04",
+            "S造大梁・QLデッキRCスラブ",
+            "外装下地胴縁 C-100×50・間柱・ガセット",
+            "Zクリップ・自重受L-65・アルミ水切り・分割層間区画",
+            "本実中空ECPパネル t=60×W=590",
+            "目地バックアップ材・凹納まり2液シーリング"
+          ],
+          "thumb": "assets/thumbs/e04-ecp-wall.svg"
         },
         {
           "id": "e05-smoke-fix-window",
           "code": "E-05",
           "label": "外装建具 上部排煙窓・下部FIX窓",
           "sub": "段窓無目（補強鋼材）・外倒し/突き出し45°・排煙オペレーター",
-          "status": "published"
+          "status": "published",
+          "specCount": 3,
+          "has3D": true,
+          "has2D": true,
+          "tags": [
+            "E",
+            "外装・防水",
+            "E-05",
+            "RC外壁 t=200・外部ふかし20・アルミ水切り",
+            "AW段窓アルミ枠・補強鋼材内蔵無目・トロ詰め",
+            "上部排煙窓",
+            "排煙オペレーター",
+            "下部FIX窓"
+          ],
+          "thumb": "assets/thumbs/e05-smoke-fix-window.svg"
         }
       ],
       "reserved": []
@@ -107,35 +232,104 @@
           "code": "I-02",
           "label": "LGS 壁（上下固定）",
           "sub": "65/90/100形・上端断熱",
-          "status": "published"
+          "status": "published",
+          "specCount": 6,
+          "has3D": true,
+          "has2D": true,
+          "tags": [
+            "I",
+            "内装・仕上",
+            "I-02",
+            "上下 RC スラブ ＆ 破断線",
+            "上部ランナー ＆ 固定ピン",
+            "下部ランナー ＆ 固定ピン",
+            "縦スタッド",
+            "横向振れ止め＆ 専用スペーサー"
+          ],
+          "thumb": "assets/thumbs/i02-lgs-wall.svg"
         },
         {
           "id": "i04-lgs-step",
           "code": "I-04",
           "label": "LGS 壁×RC床段差",
           "sub": "上段/下段定着・100/150mm",
-          "status": "published"
+          "status": "published",
+          "specCount": 4,
+          "has3D": true,
+          "has2D": true,
+          "tags": [
+            "I",
+            "内装・仕上",
+            "I-04",
+            "RC床段差スラブ ＆ 上階RCスラブ",
+            "上部ランナー ＆ 固定ピン",
+            "下部ランナー",
+            "縦スタッド",
+            "横向振れ止め＆ 専用スペーサー"
+          ],
+          "thumb": "assets/thumbs/i04-lgs-step.svg"
         },
         {
           "id": "i05-floor-finish",
           "code": "I-05",
           "label": "床仕上げ（5仕様）",
           "sub": "金鏝・タイル・ふかし・シート・石",
-          "status": "published"
+          "status": "published",
+          "specCount": 5,
+          "has3D": true,
+          "has2D": true,
+          "tags": [
+            "I",
+            "内装・仕上",
+            "I-05",
+            "RC 床スラブ",
+            "下地層",
+            "接着・界面層",
+            "床仕上げ材"
+          ],
+          "thumb": "assets/thumbs/i05-floor-finish.svg"
         },
         {
           "id": "i07-ceiling",
           "code": "I-07",
           "label": "天井下地・仕上げ",
           "sub": "石膏PB・システム・ケイカル",
-          "status": "published"
+          "status": "published",
+          "specCount": 3,
+          "has3D": true,
+          "has2D": true,
+          "tags": [
+            "I",
+            "内装・仕上",
+            "I-07",
+            "上階 RC スラブ",
+            "吊り金物＋振れ止めブレース",
+            "野縁受け",
+            "二次下地",
+            "天井仕上げ材"
+          ],
+          "thumb": "assets/thumbs/i07-ceiling.svg"
         },
         {
           "id": "i08-ld-door-foot",
           "code": "I-08",
           "label": "LD建具（軽量ドア）右下脚部",
           "sub": "枠FL-30埋込・SUS沓摺り/ドロップシール・旗丁番・巾木",
-          "status": "published"
+          "status": "published",
+          "specCount": 2,
+          "has3D": true,
+          "has2D": true,
+          "tags": [
+            "I",
+            "内装・仕上",
+            "I-08",
+            "RC床スラブ・下地モルタル・床仕上",
+            "間仕切壁",
+            "LD鋼製枠",
+            "沓摺り / バリアフリー見切り・ドロップシール",
+            "LD扉本体 右下隅"
+          ],
+          "thumb": "assets/thumbs/i08-ld-door-foot.svg"
         }
       ],
       "reserved": []
@@ -152,14 +346,42 @@
           "code": "X-01",
           "label": "屋内消火栓箱 × LGS内壁",
           "sub": "埋込形W700×H1200×D200・□50補強柱・耐火裏貼り・65A立管",
-          "status": "published"
+          "status": "published",
+          "specCount": 3,
+          "has3D": true,
+          "has2D": true,
+          "tags": [
+            "X",
+            "異工種・設備取合い",
+            "X-01",
+            "上下RCスラブ・床仕上",
+            "LGS壁下地・ロックウール断熱",
+            "開口補強鉄骨下地",
+            "石膏ボード PB-12.5×2",
+            "屋内消火栓箱本体"
+          ],
+          "thumb": "assets/thumbs/x01-hydrant-lgs.svg"
         },
         {
           "id": "x02-lgs-slab-head",
           "code": "X-02",
           "label": "LGS スラブトゥスラブ上端定着",
           "sub": "①スラブ直留め / ②耐火被覆大梁直下 / ③偏心・先行ピース",
-          "status": "published"
+          "status": "published",
+          "specCount": 7,
+          "has3D": true,
+          "has2D": true,
+          "tags": [
+            "X",
+            "異工種・設備取合い",
+            "X-02",
+            "QLデッキ合成RCスラブ",
+            "鉄骨大梁",
+            "耐火被覆",
+            "先行ピース3工法× 現場受材C-60",
+            "LGS-65"
+          ],
+          "thumb": "assets/thumbs/x02-lgs-slab-head.svg"
         }
       ],
       "reserved": [

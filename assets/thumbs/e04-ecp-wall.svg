@@ -1,0 +1,102 @@
+
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1120 820" style="width:100%;height:100%;background:#ffffff;font-family:'Hiragino Kaku Gothic ProN','Yu Gothic',sans-serif;">
+    <defs>
+      <pattern id="rcHatchE04" width="48" height="48" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="48" height="48" fill="#c0c0c0"/><line x1="0" y1="0" x2="0" y2="48" stroke="#000000" stroke-width="0.9"/><line x1="4" y1="0" x2="4" y2="48" stroke="#000000" stroke-width="0.9"/><line x1="8" y1="0" x2="8" y2="48" stroke="#000000" stroke-width="0.9"/></pattern>
+      <pattern id="insHatchE04" width="12" height="12" patternUnits="userSpaceOnUse"><rect width="12" height="12" fill="#8a8a8a"/><path d="M0,0 L12,12 M12,0 L0,12" stroke="#000000" stroke-width="0.9"/></pattern>
+    </defs>
+    <rect x="16" y="16" width="1088" height="788" fill="#ffffff" stroke="#0f172a" stroke-width="1.5"/>
+    <text x="36" y="45" font-size="16" font-weight="800" fill="#0f172a">E-04 ECP 押出成形セメント板 外壁・層間区画 縦断面詳細図（S=1/8）</text>
+    <text x="36" y="64" font-size="11.5" fill="#475569">① 縦張り深化納まり（横胴縁 C-100 ＋ 自重受 L-65 ＋ 層間区画 ＋ 内断熱）</text>
+    <rect x="70" y="96" width="80" height="26" rx="4" fill="#f1f5f9" stroke="#64748b" stroke-width="1"/>
+    <text x="110" y="113" text-anchor="middle" font-size="12" font-weight="700" fill="#0f172a">外　部</text>
+    <rect x="650" y="96" width="80" height="26" rx="4" fill="#e0f2fe" stroke="#0284c7" stroke-width="1"/>
+    <text x="690" y="113" text-anchor="middle" font-size="12" font-weight="700" fill="#0369a1">室　内</text>
+    <rect x="230" y="144.8" width="37.19999999999999" height="570.4000000000001" fill="#e2e8f0" stroke="#0f172a" stroke-width="2.0"/>
+    <ellipse cx="248.6" cy="665.6" rx="8" ry="12" fill="#ffffff" stroke="#475569" stroke-width="0.9"/><ellipse cx="248.6" cy="603.6" rx="8" ry="12" fill="#ffffff" stroke="#475569" stroke-width="0.9"/><ellipse cx="248.6" cy="541.6" rx="8" ry="12" fill="#ffffff" stroke="#475569" stroke-width="0.9"/><ellipse cx="248.6" cy="479.6" rx="8" ry="12" fill="#ffffff" stroke="#475569" stroke-width="0.9"/><ellipse cx="248.6" cy="417.6" rx="8" ry="12" fill="#ffffff" stroke="#475569" stroke-width="0.9"/><ellipse cx="248.6" cy="355.6" rx="8" ry="12" fill="#ffffff" stroke="#475569" stroke-width="0.9"/><ellipse cx="248.6" cy="293.6" rx="8" ry="12" fill="#ffffff" stroke="#475569" stroke-width="0.9"/><ellipse cx="248.6" cy="231.6" rx="8" ry="12" fill="#ffffff" stroke="#475569" stroke-width="0.9"/><ellipse cx="248.6" cy="182" rx="8" ry="12" fill="#ffffff" stroke="#475569" stroke-width="0.9"/>
+    <rect x="230" y="511.8" width="11.199999999999989" height="8" fill="#0f172a"/>
+    <circle cx="246.1" cy="514.3" r="4" fill="#94a3b8"/>
+    <rect x="282.7" y="206.8" width="62" height="31" fill="#cbd5e1" stroke="#0f172a" stroke-width="1.5"/>
+    <rect x="282.7" y="609.8" width="62" height="31" fill="#cbd5e1" stroke="#0f172a" stroke-width="1.5"/>
+    <polyline points="267.2,222.3 282.7,222.3 282.7,209.9" fill="none" stroke="#d97706" stroke-width="2.6"/>
+    <polyline points="267.2,516.8 310.6,516.8 310.6,550.9" fill="none" stroke="#d97706" stroke-width="2.8"/>
+    <rect x="267.2" y="430" width="93" height="86.79999999999995" fill="url(#insHatchE04)" stroke="#0f172a" stroke-width="1.3"/>
+    <line x1="267.2" y1="516.8" x2="360.2" y2="516.8" stroke="#0f172a" stroke-width="2.0"/>
+    <rect x="360.2" y="430" width="254.2" height="93" fill="url(#rcHatchE04)" stroke="#0f172a" stroke-width="1.8"/>
+    <line x1="360.2" y1="523" x2="614.4" y2="523" stroke="#0f172a" stroke-width="2.4"/>
+    <rect x="363.3" y="523" width="154.99999999999994" height="294.5" fill="url(#insHatchE04)" stroke="#0f172a" stroke-width="1.0"/>
+    <rect x="378.8" y="523" width="124" height="11" fill="#334155" stroke="#0f172a" stroke-width="1.2"/>
+    <rect x="378.8" y="802" width="124" height="11" fill="#334155" stroke="#0f172a" stroke-width="1.2"/>
+    <rect x="437.1" y="529.8" width="12" height="265.4000000000001" fill="#334155" stroke="#0f172a" stroke-width="1.2"/>
+    <rect x="267.2" y="144.8" width="21.69999999999999" height="285.2" fill="url(#insHatchE04)" stroke="#0f172a" stroke-width="1.1"/>
+    <rect x="304.4" y="144.8" width="40.30000000000001" height="285.2" fill="#e2e8f0" stroke="#0f172a" stroke-width="1.4"/>
+    <rect x="344.7" y="144.8" width="15.5" height="285.2" fill="#fef08a" stroke="#0f172a" stroke-width="1.2"/>
+    <line x1="120" y1="430" x2="720" y2="430" stroke="#0284c7" stroke-width="0.8" stroke-dasharray="10,4,2,4"/>
+    <text x="726" y="434" font-size="10.5" font-weight="700" fill="#0284c7">SL ±0</text>
+    
+      <line x1="230" y1="144.8" x2="230" y2="111.9" stroke="#475569" stroke-width="0.7"/>
+      <line x1="267.2" y1="144.8" x2="267.2" y2="111.9" stroke="#475569" stroke-width="0.7"/>
+      <line x1="226" y1="116.9" x2="271.2" y2="116.9" stroke="#0f172a" stroke-width="0.9"/>
+      <circle cx="230" cy="116.9" r="2.2" fill="#0f172a"/>
+      <circle cx="267.2" cy="116.9" r="2.2" fill="#0f172a"/>
+      <text x="248.6" y="111.9" text-anchor="middle" font-size="10.5" font-weight="600" fill="#0f172a">ECP 60</text>
+    
+    
+      <line x1="267.2" y1="144.8" x2="267.2" y2="111.9" stroke="#475569" stroke-width="0.7"/>
+      <line x1="360.2" y1="144.8" x2="360.2" y2="111.9" stroke="#475569" stroke-width="0.7"/>
+      <line x1="263.2" y1="116.9" x2="364.2" y2="116.9" stroke="#0f172a" stroke-width="0.9"/>
+      <circle cx="267.2" cy="116.9" r="2.2" fill="#0f172a"/>
+      <circle cx="360.2" cy="116.9" r="2.2" fill="#0f172a"/>
+      <text x="313.7" y="111.9" text-anchor="middle" font-size="10.5" font-weight="600" fill="#0f172a">層間区画 150</text>
+    
+    
+      <line x1="378.8" y1="802" x2="378.8" y2="840.4" stroke="#475569" stroke-width="0.7"/>
+      <line x1="502.8" y1="802" x2="502.8" y2="840.4" stroke="#475569" stroke-width="0.7"/>
+      <line x1="374.8" y1="845.4" x2="506.8" y2="845.4" stroke="#0f172a" stroke-width="0.9"/>
+      <circle cx="378.8" cy="845.4" r="2.2" fill="#0f172a"/>
+      <circle cx="502.8" cy="845.4" r="2.2" fill="#0f172a"/>
+      <text x="440.8" y="840.4" text-anchor="middle" font-size="10.5" font-weight="600" fill="#0f172a">大梁 B=200</text>
+    
+    
+      <line x1="230" y1="430" x2="140" y2="430" stroke="#475569" stroke-width="0.7"/>
+      <line x1="230" y1="523" x2="140" y2="523" stroke="#475569" stroke-width="0.7"/>
+      <line x1="145" y1="426" x2="145" y2="527" stroke="#0f172a" stroke-width="0.9"/>
+      <circle cx="145" cy="430" r="2.2" fill="#0f172a"/>
+      <circle cx="145" cy="523" r="2.2" fill="#0f172a"/>
+      <text x="138" y="480.5" text-anchor="end" font-size="10.5" font-weight="600" fill="#0f172a">スラブ 150</text>
+    
+    
+      <line x1="230" y1="523" x2="140" y2="523" stroke="#475569" stroke-width="0.7"/>
+      <line x1="230" y1="802" x2="140" y2="802" stroke="#475569" stroke-width="0.7"/>
+      <line x1="145" y1="519" x2="145" y2="806" stroke="#0f172a" stroke-width="0.9"/>
+      <circle cx="145" cy="523" r="2.2" fill="#0f172a"/>
+      <circle cx="145" cy="802" r="2.2" fill="#0f172a"/>
+      <text x="138" y="666.5" text-anchor="end" font-size="10.5" font-weight="600" fill="#0f172a">H-450</text>
+    
+    
+      <circle cx="248.6" cy="281.2" r="2.4" fill="#0f172a"/>
+      <polyline points="248.6,281.2 521.4,194.4 680,194.4" fill="none" stroke="#334155" stroke-width="1"/>
+      <text x="685" y="191.4" text-anchor="start" font-size="11" font-weight="700" fill="#0f172a">本実中空ECPパネル t=60</text>
+      <text x="685" y="205.4" text-anchor="start" font-size="9.5" fill="#475569">縦張り・横胴縁C-100＋自重受L-65</text>
+    
+    
+      <circle cx="313.7" cy="473.4" r="2.4" fill="#0f172a"/>
+      <polyline points="313.7,473.4 521.4,312.2 680,312.2" fill="none" stroke="#334155" stroke-width="1"/>
+      <text x="685" y="309.2" text-anchor="start" font-size="11" font-weight="700" fill="#0f172a">分割層間区画（耐火ロックウール充填）</text>
+      <text x="685" y="323.2" text-anchor="start" font-size="9.5" fill="#475569">ロックウール＋鋼板受で延焼防止（共通凡例）</text>
+    
+    
+      <circle cx="453.2" cy="647" r="2.4" fill="#0f172a"/>
+      <polyline points="453.2,647 552.4,647 680,647" fill="none" stroke="#334155" stroke-width="1"/>
+      <text x="685" y="644" text-anchor="start" font-size="11" font-weight="700" fill="#0f172a">S造大梁 H-450×200 ＋ 吹付耐火被覆 t=25</text>
+      <text x="685" y="658" text-anchor="start" font-size="9.5" fill="#475569">H形形状追従吹付け（共通Xクロス凡例）</text>
+    
+    
+      <circle cx="350.9" cy="250.2" r="2.4" fill="#0f172a"/>
+      <polyline points="350.9,250.2 521.4,250.2 680,250.2" fill="none" stroke="#334155" stroke-width="1"/>
+      <text x="685" y="247.2" text-anchor="start" font-size="11" font-weight="700" fill="#0f172a">内断熱 t=35 ＋ 空隙25 ＋ LGS-65 ＋ PB×2</text>
+      <text x="685" y="261.2" text-anchor="start" font-size="9.5" fill="#475569">熱橋防止・室内結露対策納まり</text>
+    
+    <rect x="760" y="734" width="328" height="56" fill="#f8fafc" stroke="#0f172a" stroke-width="1"/>
+    <text x="774" y="756" font-size="11.5" font-weight="800" fill="#0f172a">LOD 400 LAB ｜ E-04 ECP外壁・層間区画</text>
+    <text x="774" y="776" font-size="10" fill="#475569">尺度：S=1/8　単位：mm　RC・断熱・耐火共通凡例</text>
+  </svg>

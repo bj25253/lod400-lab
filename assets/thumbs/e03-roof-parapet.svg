@@ -1,0 +1,160 @@
+
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1120 820" style="width:100%;height:100%;background:#ffffff;font-family:'Hiragino Kaku Gothic ProN','Yu Gothic',sans-serif;">
+    <defs>
+      <pattern id="rcHatchE03" width="48" height="48" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="48" height="48" fill="#c0c0c0"/><line x1="0" y1="0" x2="0" y2="48" stroke="#000000" stroke-width="0.9"/><line x1="4" y1="0" x2="4" y2="48" stroke="#000000" stroke-width="0.9"/><line x1="8" y1="0" x2="8" y2="48" stroke="#000000" stroke-width="0.9"/></pattern>
+      <pattern id="insHatch" width="12" height="12" patternUnits="userSpaceOnUse"><rect width="12" height="12" fill="#8a8a8a"/><path d="M0,0 L12,12 M12,0 L0,12" stroke="#000000" stroke-width="0.9"/></pattern>
+    </defs>
+
+    <!-- Sheet Border & Header -->
+    <rect x="16" y="16" width="1088" height="788" fill="#ffffff" stroke="#0f172a" stroke-width="1.5"/>
+    <text x="36" y="46" font-size="16" font-weight="800" fill="#0f172a">E-03 屋上パラペット・防水納まり 断面詳細図（S=1/10）</text>
+    <text x="36" y="65" font-size="11.5" fill="#475569">① アスファルト防水＋保護コン（外断熱）　｜　RC外露面＝実線・防水/モルタル内部境界面＝破線</text>
+
+    <!-- Exterior / Roof Zone Labels -->
+    <rect x="70" y="105" width="76" height="26" rx="4" fill="#f1f5f9" stroke="#64748b" stroke-width="1"/>
+    <text x="108" y="122" text-anchor="middle" font-size="12" font-weight="700" fill="#0f172a">外　部</text>
+    <rect x="650" y="105" width="120" height="26" rx="4" fill="#e0f2fe" stroke="#0284c7" stroke-width="1"/>
+    <text x="710" y="122" text-anchor="middle" font-size="12" font-weight="700" fill="#0369a1">屋上（室内側）</text>
+
+    <!-- RC Structure Hatch + Rebar + Solid/Dashed Boundaries -->
+    <polygon points="243.6,742 435.6,742 435.6,516.4 762,516.4 762,430 330,430 330,214 351.6,214 351.6,113.2 243.6,102.4" fill="url(#rcHatchE03)"/>
+    
+    <line x1="262.8" y1="127.6" x2="262.8" y2="718" stroke="#b91c1c" stroke-width="1.3"/>
+    <line x1="310.8" y1="132.4" x2="310.8" y2="497.2" stroke="#b91c1c" stroke-width="1.3"/>
+    <line x1="262.8" y1="449.2" x2="757.2" y2="449.2" stroke="#b91c1c" stroke-width="1.3"/>
+    <line x1="262.8" y1="497.2" x2="757.2" y2="497.2" stroke="#b91c1c" stroke-width="1.3"/>
+    <rect x="262.8" y="449.2" width="153.59999999999997" height="268.8" fill="none" stroke="#b91c1c" stroke-width="1.2"/>
+  
+    <rect x="330" y="413.2" width="432" height="16.80000000000001" fill="#e2e8f0" stroke="#64748b" stroke-width="0.8"/><polyline points="762,411.3 331.9,411.3 331.9,215" fill="none" stroke="#0f172a" stroke-width="3.6"/><rect x="360.7" y="385.4" width="401.3" height="24" fill="url(#insHatch)" stroke="#64748b" stroke-width="1.0"/><rect x="370.3" y="356.6" width="391.7" height="28.799999999999955" fill="#f1f5f9" stroke="#334155" stroke-width="1.2"/><rect x="360.7" y="356.6" width="9.600000000000023" height="52.799999999999955" fill="#1e293b"/><rect x="353" y="226" width="7.699999999999989" height="183.39999999999998" fill="#e2e8f0" stroke="#0f172a" stroke-width="1.2"/><polygon points="331.9,215 351.6,215 360.7,226 331.9,226" fill="#94a3b8" stroke="#0f172a" stroke-width="1.0"/>
+    
+    <polyline points="243.6,102.4 243.6,742 435.6,742 435.6,516.4 762,516.4" fill="none" stroke="#0f172a" stroke-width="2.2"/>
+    <polyline points="330,214 351.6,214 351.6,113.2" fill="none" stroke="#0f172a" stroke-width="2.0"/>
+  
+    
+    <polyline points="762,430 330,430 330,214" fill="none" stroke="#0f172a" stroke-width="1.6" stroke-dasharray="6,4"/>
+    <line x1="243.6" y1="102.4" x2="351.6" y2="113.2" stroke="#0f172a" stroke-width="1.4" stroke-dasharray="6,4"/>
+  
+    
+    <polyline points="229.2,137.2 229.2,88.2 366,100.7 366,144.4" fill="none" stroke="#0f172a" stroke-width="2.4"/>
+    <rect x="246" y="98.8" width="18" height="10" fill="#64748b"/>
+    <rect x="334.8" y="107.4" width="18" height="10" fill="#64748b"/>
+  
+
+    <!-- Zigzag cut break on right end of slab -->
+    <path d="M 762,343.6 L 762,430 L 765.8,451.6 L 758.2,473.2 L 765.8,494.8 L 762,516.4 L 762,535.6" fill="none" stroke="#0f172a" stroke-width="1.3"/>
+
+    <!-- RSL Datum Line -->
+    <line x1="150" y1="430" x2="860" y2="430" stroke="#0284c7" stroke-width="0.8" stroke-dasharray="10,4,2,4"/>
+    <text x="866" y="434" font-size="11" font-weight="700" fill="#0284c7">RSL ±0</text>
+
+    <!-- Dimension Chains -->
+    
+      <line x1="243.6" y1="102.4" x2="243.6" y2="57.8" stroke="#475569" stroke-width="0.7"/>
+      <line x1="330" y1="113.2" x2="330" y2="57.8" stroke="#475569" stroke-width="0.7"/>
+      <line x1="239.6" y1="62.8" x2="334" y2="62.8" stroke="#0f172a" stroke-width="0.9"/>
+      <circle cx="243.6" cy="62.8" r="2.2" fill="#0f172a"/>
+      <circle cx="330" cy="62.8" r="2.2" fill="#0f172a"/>
+      <text x="286.8" y="57.8" text-anchor="middle" font-size="11" font-weight="600" fill="#0f172a">180</text>
+    
+    
+      <line x1="330" y1="113.2" x2="330" y2="57.8" stroke="#475569" stroke-width="0.7"/>
+      <line x1="351.6" y1="113.2" x2="351.6" y2="57.8" stroke="#475569" stroke-width="0.7"/>
+      <line x1="326" y1="62.8" x2="355.6" y2="62.8" stroke="#0f172a" stroke-width="0.9"/>
+      <circle cx="330" cy="62.8" r="2.2" fill="#0f172a"/>
+      <circle cx="351.6" cy="62.8" r="2.2" fill="#0f172a"/>
+      <text x="340.8" y="57.8" text-anchor="middle" font-size="11" font-weight="600" fill="#0f172a">45</text>
+    
+    
+      <line x1="243.6" y1="62.8" x2="243.6" y2="41" stroke="#475569" stroke-width="0.7"/>
+      <line x1="351.6" y1="62.8" x2="351.6" y2="41" stroke="#475569" stroke-width="0.7"/>
+      <line x1="239.6" y1="46" x2="355.6" y2="46" stroke="#0f172a" stroke-width="0.9"/>
+      <circle cx="243.6" cy="46" r="2.2" fill="#0f172a"/>
+      <circle cx="351.6" cy="46" r="2.2" fill="#0f172a"/>
+      <text x="297.6" y="41" text-anchor="middle" font-size="11" font-weight="600" fill="#0f172a">225（アゴ付）</text>
+    
+    
+      <line x1="243.6" y1="102.4" x2="187" y2="102.4" stroke="#475569" stroke-width="0.7"/>
+      <line x1="243.6" y1="214" x2="187" y2="214" stroke="#475569" stroke-width="0.7"/>
+      <line x1="192" y1="98.4" x2="192" y2="218" stroke="#0f172a" stroke-width="0.9"/>
+      <circle cx="192" cy="102.4" r="2.2" fill="#0f172a"/>
+      <circle cx="192" cy="214" r="2.2" fill="#0f172a"/>
+      <text x="185" y="162.2" text-anchor="end" font-size="11" font-weight="600" fill="#0f172a">232</text>
+    
+    
+      <line x1="243.6" y1="214" x2="187" y2="214" stroke="#475569" stroke-width="0.7"/>
+      <line x1="243.6" y1="430" x2="187" y2="430" stroke="#475569" stroke-width="0.7"/>
+      <line x1="192" y1="210" x2="192" y2="434" stroke="#0f172a" stroke-width="0.9"/>
+      <circle cx="192" cy="214" r="2.2" fill="#0f172a"/>
+      <circle cx="192" cy="430" r="2.2" fill="#0f172a"/>
+      <text x="185" y="326" text-anchor="end" font-size="11" font-weight="600" fill="#0f172a">450</text>
+    
+    
+      <line x1="192" y1="102.4" x2="140" y2="102.4" stroke="#475569" stroke-width="0.7"/>
+      <line x1="192" y1="430" x2="140" y2="430" stroke="#475569" stroke-width="0.7"/>
+      <line x1="145" y1="98.4" x2="145" y2="434" stroke="#0f172a" stroke-width="0.9"/>
+      <circle cx="145" cy="102.4" r="2.2" fill="#0f172a"/>
+      <circle cx="145" cy="430" r="2.2" fill="#0f172a"/>
+      <text x="138" y="270.2" text-anchor="end" font-size="11" font-weight="600" fill="#0f172a">682.5</text>
+    
+    
+      <line x1="243.6" y1="430" x2="187" y2="430" stroke="#475569" stroke-width="0.7"/>
+      <line x1="243.6" y1="516.4" x2="187" y2="516.4" stroke="#475569" stroke-width="0.7"/>
+      <line x1="192" y1="426" x2="192" y2="520.4" stroke="#0f172a" stroke-width="0.9"/>
+      <circle cx="192" cy="430" r="2.2" fill="#0f172a"/>
+      <circle cx="192" cy="516.4" r="2.2" fill="#0f172a"/>
+      <text x="185" y="477.2" text-anchor="end" font-size="11" font-weight="600" fill="#0f172a">180</text>
+    
+    
+      <line x1="243.6" y1="516.4" x2="187" y2="516.4" stroke="#475569" stroke-width="0.7"/>
+      <line x1="243.6" y1="742" x2="187" y2="742" stroke="#475569" stroke-width="0.7"/>
+      <line x1="192" y1="512.4" x2="192" y2="746" stroke="#0f172a" stroke-width="0.9"/>
+      <circle cx="192" cy="516.4" r="2.2" fill="#0f172a"/>
+      <circle cx="192" cy="742" r="2.2" fill="#0f172a"/>
+      <text x="185" y="633.2" text-anchor="end" font-size="11" font-weight="600" fill="#0f172a">470</text>
+    
+    
+      <line x1="192" y1="430" x2="140" y2="430" stroke="#475569" stroke-width="0.7"/>
+      <line x1="192" y1="742" x2="140" y2="742" stroke="#475569" stroke-width="0.7"/>
+      <line x1="145" y1="426" x2="145" y2="746" stroke="#0f172a" stroke-width="0.9"/>
+      <circle cx="145" cy="430" r="2.2" fill="#0f172a"/>
+      <circle cx="145" cy="742" r="2.2" fill="#0f172a"/>
+      <text x="138" y="590" text-anchor="end" font-size="11" font-weight="600" fill="#0f172a">650</text>
+    
+
+    <!-- Architectural Callout Leaders -->
+    
+      <circle cx="301.2" cy="94" r="2.5" fill="#0f172a"/>
+      <polyline points="301.2,94 387.6,77.2 540,77.2" fill="none" stroke="#334155" stroke-width="1"/>
+      <text x="545" y="74.2" text-anchor="start" font-size="11.5" font-weight="700" fill="#0f172a">アルミ笠木（水勾配 1/10 内勾配）</text>
+      <text x="545" y="88.2" text-anchor="start" font-size="10" fill="#475569">ホルダー金具＋防水ブチルテープ・シール</text>
+    
+    
+      <circle cx="351.6" cy="214" r="2.5" fill="#0f172a"/>
+      <polyline points="351.6,214 406.8,180.4 540,180.4" fill="none" stroke="#334155" stroke-width="1"/>
+      <text x="545" y="177.4" text-anchor="start" font-size="11.5" font-weight="700" fill="#0f172a">パラペット アゴ（出 45mm / H=+450）</text>
+      <text x="545" y="191.4" text-anchor="start" font-size="10" fill="#475569">防水端末押え保護・雨仕舞い</text>
+    
+    
+      <circle cx="331.9" cy="290.8" r="2.5" fill="#0f172a"/>
+      <polyline points="331.9,290.8 416.4,262 540,262" fill="none" stroke="#334155" stroke-width="1"/>
+      <text x="545" y="259" text-anchor="start" font-size="11.5" font-weight="700" fill="#0f172a">アスファルト防水 t=8（立上りH=450）</text>
+      <text x="545" y="273" text-anchor="start" font-size="10" fill="#475569">立上り保護板 t=16（クリアランス40mm）</text>
+    
+    
+      <circle cx="531.6" cy="391.6" r="2.5" fill="#0f172a"/>
+      <polyline points="531.6,391.6 579.6,324.4 690,324.4" fill="none" stroke="#334155" stroke-width="1"/>
+      <text x="695" y="321.4" text-anchor="start" font-size="11.5" font-weight="700" fill="#0f172a">保護コン t=60 ＋ XPS断熱 t=50 ＋ 伸縮目地20</text>
+      <text x="695" y="335.4" text-anchor="start" font-size="10" fill="#475569">屋上一般部 断面構成</text>
+    
+    
+      <circle cx="358.8" cy="602.8" r="2.5" fill="#0f172a"/>
+      <polyline points="358.8,602.8 469.2,602.8 540,602.8" fill="none" stroke="#334155" stroke-width="1"/>
+      <text x="545" y="599.8" text-anchor="start" font-size="11.5" font-weight="700" fill="#0f172a">外周RC梁 RG-400×650 ＋ スラブ t=180</text>
+      <text x="545" y="613.8" text-anchor="start" font-size="10" fill="#475569">主筋D19・あばら筋D10・パラペットD13ダブル配筋</text>
+    
+
+    <!-- Title Block -->
+    <rect x="760" y="734" width="328" height="56" fill="#f8fafc" stroke="#0f172a" stroke-width="1"/>
+    <text x="774" y="756" font-size="11.5" font-weight="800" fill="#0f172a">LOD 400 LAB ｜ E-03 屋上パラペット</text>
+    <text x="774" y="776" font-size="10" fill="#475569">尺度：S=1/10　単位：mm　RC境界線ルール準拠</text>
+  </svg>

@@ -1,50 +1,64 @@
-# LOD 400 LAB — v50 开发交接报告 (HANDOFF)
+# 建築納まり3D図鑑（LOD 400 LAB）— v51.1 修正版开发交接报告 (HANDOFF)
 
 ## BASE_VERSION
-- **版本号**：`v49`
-- **GitHub `main` Commit**：`2e4348cd05c9861f92582a18b8d43cd6b292db4c`
-- **基准资产**：16 个活跃节点 × 59 种规格（`nodes/catalog.json`、`nodes/*/model.js`、`nodes/*/loi.json`、`js/pbr-materials.js` 零改动）
+- **版本号**：`v50`
+- **GitHub `main` Commit**：`ed63a39fa9717ed925a6d09dacb3bd821e129dc0`
+- **重要同步确认**：`js/viewer.js` 与 `js/site-config.js` 均严格执行 `status === 'published'` 过滤，自动排除缺失 `status` 或非 `published` 节点。
+- **几何资产**：既有 16 节点 × 59 规格的 `nodes/*/model.js`、`nodes/*/loi.json` 与 `js/pbr-materials.js` 零改动。
 
 ## TARGET_VERSION
-- **版本号**：`v50`（查看器模块化、开发环境与公众环境彻底分离、v51 多入口兼容准备）
+- **版本号**：`v51.1`（基于小G技术验收反馈 No.005 的 v50 → v51.1 累计公开增量修正版）
 
-## v49 缺陷排查与本轮修复
-1. **`js/viewer.js` 顶层强耦合 DOM 与自动启动**：v49 在模块顶层直接查询 DOM 并自启动，无法被 `viewer.html`、`dev/studio.html` 或未来 `details/{nodeId}.html` 复用。**已修复**：重构为无副作用的 `mountViewer(options)` 工厂函数，DOM 壳层抽离至 `js/viewer-shell.js`。
-2. **`body.capture-mode` 漏藏 2D 缩放控制条**：v49 在 `?capture=1&view=2d` 时未隐藏左下角 2D 缩放按钮条。**已修复**：为该控制条补充 `#viewport-2d-controls` 并在 `css/style.css` 的 `body.capture-mode` 中隐藏（同时隐藏 `#dev-toolbar`）。
-3. **节点加载与渲染错误缺少阶段分类及无缓存重载**：v49 仅显示笼统错误提示且 `nodeCache` 无法强制刷新。**已修复**：`js/viewer.js` 新增分阶段错误上报（`catalog`/`loi.json`/`loi.validate`/`model.js`/`buildModel`/`build2DSection`）及 `reloadCurrentNode()`（绕过 `nodeCache` + 附带 cache-bust 参数）。
+## v51.1 针对性修正清单
+1. **P0-01 首页 3D 舞台修复（`js/public-home.js`）**：
+   - 完整对照 `js/viewer.js` 的 `rebuildScene()` 与 `registerPart()` 合同，抽离可测核心函数 `buildHeroModelSceneGroup()`。
+   - 废除空 `registerPart: () => {}`，创建独立 `rootGroup`，完整校验并接收全部注册构件（`Object.keys(partGroups).length === model.parts.length`）。
+   - `buildModel()` 返回值仅作为可选辅助图形处理（允许返回 `null`）。
+   - 正确调用 `createProceduralTextures()` 初始化 PBR 贴图，并使用 `materialFactory(state, clipPlane)` 生成 `createSmartMaterial`。
+   - 基于完整 `rootGroup` 计算 `THREE.Box3` 包围盒、比例缩放及镜头定位。
+2. **P0-02 规格统计修复与发布同步规范（`nodes/catalog.json` + `js/site-config.js`）**：
+   - 从全部 16 个公开节点的真实 `nodes/{id}/loi.json` 自动提取 `specs.length` 写入 `nodes/catalog.json` 的 `specCount` 字段（总计 16 节点、59 规格、4 分类），禁止硬编码总数 59，亦不在首页批量请求 `loi.json`。
+   - **未来节点发布同步规范**：每次新增或修改节点规格后、发布至公开 `catalog.json` 前，必须执行同步流程：读取各公开节点 `loi.json` 更新 `catalog.json` 中的 `specCount`/`has3D`/`has2D`/`thumb`，并按 `defaultSpec` 重新生成对应 `assets/thumbs/{id}.svg`。
+3. **P1-01 默认规格统一（`js/site-config.js` + `js/public-home.js` + `assets/thumbs/*.svg`）**：
+   - 在 `js/site-config.js` 统一提供 `resolveDefaultSpec(loi)`：优先匹配 `loi.defaultSpec`，缺失或无效时才回退 `specs[0]`。
+   - 首页 3D 舞台、查看器（`js/viewer.js`）与全部 16 张 2D SVG 缩略图均统一遵循该规则；已重点复核 `X-02`（`defaultSpec: "eccentric-clamp"`）、`I-04`（`high-s100`）、`I-05`（`tile`）并重新生成全部 16 张缩略图。
+4. **P1-02 搜索优化（`js/site-config.js`）**：
+   - 新增 `normalizeSearchText()`，对检索词与被检索字段统一执行 `String.prototype.normalize('NFKC').trim().toLowerCase()`，完整兼容日语全角/半角英数、符号、片假名与全角空格输入。
 
-## PUBLIC_RELEASE_FILES（`lod400lab-v50-update.zip`，共 7 个文件，零 `dev/` 混入）
+## PUBLIC_RELEASE_FILES（`lod400lab-v51.1-update.zip`，v50 → v51.1 累计公开增量包，共 27 个文件，零 `dev/` 混入）
 - **新增**：
-  - `js/viewer-shell.js` — 共享三栏工作台 DOM 壳层与页面引导器（`renderViewerShell` / `bootViewerPage`）。
-  - `viewer.html` — 独立公众查看器入口（为 v51 首页独立化提前就位）。
+  - `catalog.html` — 全部节点目录页
+  - `css/public.css` — 独立公众网站视觉样式表
+  - `js/site-config.js` — 集中品牌配置、`isPublishedNode()`、`resolveDefaultSpec()`、`normalizeSearchText()`、搜索与共享卡片组件
+  - `js/public-home.js` — 公众首页逻辑与 `buildHeroModelSceneGroup()` 3D 舞台引擎
+  - `js/public-catalog.js` — 全部节点目录页筛选与 URL 状态同步脚本
+  - `assets/thumbs/*.svg`（16 个文件）— 按 `loi.defaultSpec` 实算生成的 2D CAD 断面图缩略图
 - **修改**：
-  - `index.html` — 精简为薄壳入口，挂载 `./js/viewer-shell.js`（`data-viewer-mode="public"`）。
-  - `js/viewer.js` — 重构为单一共享核心引擎 `mountViewer(options)`，支持 `public`/`dev` 模式、`dev/dev-catalog.json` 叠加、分阶段错误诊断与 `reloadCurrentNode()`，保留全部 v49 URL 直达与 WebGL 降级能力。
-  - `css/style.css` — 补充 `body.dev-mode` 桌面高度适配及 `body.capture-mode` 隐藏 `#viewport-2d-controls` / `#dev-toolbar`。
-  - `ARCHITECTURE.md` — 更新至 v50 架构、公开/开发边界与 v51 多入口兼容规范。
-  - `HANDOFF.md` — 本轮交接报告。
+  - `index.html` — 公众首页（含顶部旧版深链接 `/?node=...&spec=...&view=...&capture=...` 同步转发至 `./viewer.html`）
+  - `viewer.html` — 统一公众页面标题
+  - `js/viewer-shell.js` — 公众模式新增首页/目录导航及可点击分类面包屑（开发模式零干扰）
+  - `js/viewer.js` — 同步 `#bc-group` 分类目录链接，保留 `if (!isDevMode) return item.status === 'published';`
+  - `nodes/catalog.json` — 自动同步 16 个公开节点的真实 `specCount`、`has3D`、`has2D`、`tags`、`thumb`
+  - `HANDOFF.md` — 本轮交接报告
 
-## DEV_ONLY_FILES（`lod400lab-v50-dev-tools.zip`，独立交付，共 3 个文件）
-- `dev/studio.html` — 本地开发入口（`data-viewer-mode="dev"`，共享 `../js/viewer-shell.js` + `../js/viewer.js`）。
-- `dev/dev-catalog.json` — 开发专用 WIP 节点叠加目录（不污染 `nodes/catalog.json`）。
-- `dev/README.md` — 本地开发、WIP 调试与公开包隔离导出指南。
+## TEST_RESULTS（严格区分实际运行测试 / 静态检查 / 未验证项目）
 
-## TEST_RESULTS
+### 一、实际运行测试（Node.js v18.20.4 + 真实 Three.js r128）
+1. **P0-01 & P1-01 首页 3D 舞台实测（调用真实 `buildHeroModelSceneGroup` + `materialFactory` + Three.js r128）**：
+   - `S-01`（`s01-diaphragm`）：`spec=250` | 构件注册 `8/8` | 有效网格 `86` | 有效材质 `86` | 包围盒 `3.40 × 4.19 × 1.21` → **PASS**
+   - `S-07`（`s07-steel-stair`）：`spec=mortar-tread` | 构件注册 `8/8` | 有效网格 `635` | 有效材质 `652` | 包围盒 `5.62 × 5.02 × 3.60` → **PASS**
+   - `X-02`（`x02-lgs-slab-head`）：`spec=eccentric-clamp`（命中 `loi.defaultSpec`）| 构件注册 `6/6` | 有效网格 `404` | 有效材质 `506` | 包围盒 `2.23 × 1.88 × 2.20` → **PASS**
+2. **P0-02 规格统计实测**：运行 `extractPublishedCatalog(catalog.json)` 并逐一比对 16 个 `nodes/{id}/loi.json` → `16` 公开节点、`59` 规格、`4` 分类，16/16 `specCount` 与 `loi.json` 一致 → **PASS**。
+3. **P1-01 缩略图实算再生**：遍历 16 个公开节点按 `loi.defaultSpec` 运行真实 `build2DSection` 生成 `assets/thumbs/*.svg`，确认 `assets/thumbs/x02-lgs-slab-head.svg` 为偏心クランプ默认规格 → **16/16 PASS**。
+4. **P1-02 Unicode NFKC 搜索实测**：`"lgs" === "ＬＧＳ"`（6 条）、`"S-07" === "Ｓ－０７"`（1 条）、`"rc" === "ＲＣ"`（16 条）、`"パラペット" === "ﾊﾟﾗﾍﾟｯﾄ"`（1 条）、`"s 階段" === "Ｓ　階段"`（1 条）→ **5/5 PASS**。
+5. **ZIP 重新解压与 SHA-256 校验**：`lod400lab-v51.1-update.zip` 解压至 `/tmp/verify_v51_1_pub` 后与源码逐文件比对 SHA-256（27 文件，0 个 `dev/` 文件）→ **100% 字节一致（PASS）**。
 
-### 一、实际运行测试（Node.js v18.20.4）
-1. **ESM 语法检查**：`js/viewer.js`、`js/viewer-shell.js`、`js/pbr-materials.js` 全部通过 `node --input-type=module --check`。
-2. **16 节点 × 59 规格 2D SVG 无 WebGL 回归**：`THREE = undefined` 下遍历全部 16 节点 × 59 规格调用 `build2DSection` → **59/59 PASS**。
-3. **公众模式端到端测试（`mode: 'public'`）**：验证不生成 `#dev-toolbar`、自动过滤注入的 `draft` 节点（保持 `16 / 19 収録`）、`?node=x02-lgs-slab-head&spec=eccentric-weld&view=2d` 直达、`pushState`/`replaceState`/`popstate` 及异步竞态防护 → **PASS**。
-4. **未来 `details/{nodeId}.html` + `?capture=1` 测试**：设置 `data-default-node="e03-roof-parapet"` + `?capture=1&view=2d` → 自动加载 `e03-roof-parapet`、`body.capture-mode` 生效、`isCaptureReady() === true` → **PASS**。
-5. **开发模式端到端测试（`mode: 'dev'`）**：验证 `#dev-toolbar` 渲染、`dev/dev-catalog.json` WIP 叠加（`17 / 20 収録`）、`All`/`Published`/`WIP` 过滤、快速切规格、`reloadCurrentNode()` 及加载异常节点时 `#dev-error-panel` 与 `ERR:` 诊断徽标正常触发 → **PASS**。
-6. **ZIP 分离打包与重新解压校验**：`lod400lab-v50-update.zip`（7 文件，0 个 `dev/` 文件）与 `lod400lab-v50-dev-tools.zip`（3 文件）分别解压至 `/tmp/verify_v50_*` 并逐文件比对 SHA-256 → **100% 字节一致（PASS）**。
+### 二、静态检查
+1. **ESM 模块语法检查**：`js/site-config.js`、`js/public-home.js`、`js/public-catalog.js`、`js/viewer-shell.js`、`js/viewer.js`、`js/pbr-materials.js` 全部通过 `node --input-type=module --check` → **6/6 PASS**。
+2. **Canvas 预览脚本语法检查**：提取 `lod400lab_v51.1_preview.html` 内联脚本通过 `node --check`，且零 `fetch(` / 零 `import(` → **PASS**。
+3. **边界与合规扫描**：`git status` 确认基准 Commit 为 `ed63a39fa9717ed925a6d09dacb3bd821e129dc0`，零 `dev/` 改动、零 `nodes/*/model.js` 与 `nodes/*/loi.json` 改动；`index.html`/`catalog.html` 零开发按钮、零第三方统计或外链嵌入 → **PASS**。
 
-### 二、未测试项（需本地/线上真实浏览器复核）
-- 真实 GPU WebGL 3D 渲染与 2D/3D 反复切换（沙盒无出网与无头浏览器限制）。
-- GitHub Pages 子路径部署下 `index.html`、`viewer.html` 与本地 `dev/studio.html` 的 CDN 加载与移动端触控抽屉。
-
-## NEXT_TASK（v51 预告）
-- 正式设计与开发公众首页 `index.html`、目录页 `catalog.html` 及静态节点详情页模板 `details/{nodeId}.html`（直接复用本轮 `js/viewer-shell.js` 与 `js/viewer.js`）。
-
-## Release review
-Public catalog requires explicit published status. Missing status is excluded.
+### 三、未验证项目（需真实浏览器 / GitHub Pages 线上复核）
+1. 真实 GPU 浏览器中首页 WebGL 3D 舞台的实际画面渲染、材质光照观感、触摸拖拽旋转与切换节点时的显存释放。
+2. WebGL 禁用环境下的 2D SVG 自动降级表现。
+3. GitHub Pages 线上部署后，旧链接 `/?node=x02-lgs-slab-head&spec=eccentric-clamp&view=2d` 的实际重定向跳转与 `catalog.html` 浏览器前进/后退历史栈表现。

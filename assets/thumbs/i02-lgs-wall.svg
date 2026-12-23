@@ -1,0 +1,105 @@
+
+<svg viewBox="0 0 940 680" width="100%" height="100%" xmlns="http://www.w3.org/2000/svg" class="block select-none">
+  <defs>
+    <pattern id="i02-rc-triple" width="48" height="48" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="48" height="48" fill="#c0c0c0"/><line x1="0" y1="0" x2="0" y2="48" stroke="#000000" stroke-width="0.9"/><line x1="4" y1="0" x2="4" y2="48" stroke="#000000" stroke-width="0.9"/><line x1="8" y1="0" x2="8" y2="48" stroke="#000000" stroke-width="0.9"/></pattern>
+    <!-- Permanent Rule: Insulation = Color 9 Gray (#C0C0C0) 45°x45° X-Cross Hatch -->
+    <pattern id="i02-ins-x" width="12" height="12" patternUnits="userSpaceOnUse"><rect width="12" height="12" fill="#8a8a8a"/><path d="M0,0 L12,12 M12,0 L0,12" stroke="#000000" stroke-width="0.9"/></pattern>
+    <pattern id="i02-pb" patternUnits="userSpaceOnUse" width="12" height="12">
+      <rect width="12" height="12" fill="#f8fafc"/>
+      <circle cx="3" cy="4" r="0.7" fill="#94a3b8"/>
+      <circle cx="9" cy="10" r="0.7" fill="#94a3b8"/>
+    </pattern>
+  </defs>
+
+  <rect x="0" y="0" width="940" height="680" fill="#f8fafc"/>
+  <rect x="10" y="10" width="920" height="660" fill="none" stroke="#cbd5e1" stroke-width="1.2"/>
+
+  <!-- Room A / Room B Labels -->
+  <g transform="translate(220, 290)"><rect width="74" height="24" rx="4" fill="#e0f2fe" stroke="#0284c7" stroke-width="1"/><text x="37" y="16" text-anchor="middle" font-family="Noto Sans JP, sans-serif" font-size="11" font-weight="700" fill="#0369a1">居室 A</text></g>
+  <g transform="translate(585, 290)"><rect width="74" height="24" rx="4" fill="#fef3c7" stroke="#d97706" stroke-width="1"/><text x="37" y="16" text-anchor="middle" font-family="Noto Sans JP, sans-serif" font-size="11" font-weight="700" fill="#b45309">居室 B</text></g>
+
+  <!-- Upper RC Slab (t=150) -->
+  <rect x="210" y="75" width="460" height="80" fill="#f1f5f9"/>
+  <rect x="210" y="75" width="460" height="80" fill="url(#i02-rc-triple)"/>
+  <line x1="210" y1="75" x2="670" y2="75" stroke="#0f172a" stroke-width="2.2"/>
+  <line x1="210" y1="155" x2="670" y2="155" stroke="#0f172a" stroke-width="2.2"/>
+
+  <!-- Optional Top Slab Insulation t=35 (Color 9 Gray X-Cross Hatch) -->
+  
+
+  <!-- Lower RC Slab -->
+  <rect x="210" y="545" width="460" height="75" fill="#f1f5f9"/>
+  <rect x="210" y="545" width="460" height="75" fill="url(#i02-rc-triple)"/>
+  <line x1="210" y1="545" x2="670" y2="545" stroke="#0f172a" stroke-width="2.2"/>
+  <line x1="210" y1="620" x2="670" y2="620" stroke="#0f172a" stroke-width="2.2"/>
+
+  <!-- Wall Centerline (一点鎖線) -->
+  <line x1="440" y1="45" x2="440" y2="645" stroke="#0284c7" stroke-width="0.9" stroke-dasharray="14 4 2.5 4"/>
+
+  <!-- Upper & Lower Runners (WR-65/90/100) + Concrete Pins -->
+  <path d="M 405.875,189 L 405.875,155 L 474.125,155 L 474.125,189" fill="none" stroke="#0369a1" stroke-width="2.6"/>
+  <path d="M 405.875,511 L 405.875,545 L 474.125,545 L 474.125,511" fill="none" stroke="#0369a1" stroke-width="2.6"/>
+  <!-- Concrete Anchor Pins -->
+  <line x1="440" y1="158" x2="440" y2="141" stroke="#0f172a" stroke-width="2.2"/>
+  <line x1="440" y1="542" x2="440" y2="563" stroke="#0f172a" stroke-width="2.2"/>
+
+  <!-- Vertical LGS Stud (WS-65/90/100) + Horizontal Bracing Channel (振れ止め C-19x10) -->
+  <rect x="407.875" y="157" width="64.25" height="386" fill="#e0f2fe" fill-opacity="0.35" stroke="#0284c7" stroke-width="1.6"/>
+  <rect x="413.875" y="340" width="52.25" height="18" fill="#cbd5e1" stroke="#334155" stroke-width="1.3"/>
+
+  <!-- Double-Layer PB 12.5x2 Each Side -->
+  <rect x="379.625" y="158" width="13.125" height="382" fill="url(#i02-pb)" stroke="#0f172a" stroke-width="1.5"/>
+  <rect x="392.75" y="158" width="13.125" height="382" fill="url(#i02-pb)" stroke="#334155" stroke-width="1.2"/>
+  <rect x="474.125" y="158" width="13.125" height="382" fill="url(#i02-pb)" stroke="#334155" stroke-width="1.2"/>
+  <rect x="487.25" y="158" width="13.125" height="382" fill="url(#i02-pb)" stroke="#0f172a" stroke-width="1.5"/>
+
+  <!-- Top PVC Edge Trim (縁ビ・塩ビ廻縁) & Bottom Soft Baseboard (ソフト巾木 H=60) -->
+  <rect x="371.625" y="155" width="8" height="14" fill="#38bdf8" stroke="#0f172a" stroke-width="1.2"/>
+  <rect x="500.375" y="155" width="8" height="14" fill="#38bdf8" stroke="#0f172a" stroke-width="1.2"/>
+  <rect x="374.625" y="493" width="5" height="52" fill="#475569" stroke="#0f172a" stroke-width="1.2"/>
+  <rect x="500.375" y="493" width="5" height="52" fill="#475569" stroke="#0f172a" stroke-width="1.2"/>
+
+  <!-- Levels & Dimensions -->
+  
+      <line x1="115" y1="155" x2="206" y2="155" stroke="#0284c7" stroke-width="0.85" stroke-dasharray="6 3"/>
+      <polygon points="115,155 109,146 121,146" fill="#ffffff" stroke="#0f172a" stroke-width="1.2"/>
+      <polygon points="115,155 115,146 121,146" fill="#0f172a"/>
+      <line x1="109" y1="146" x2="31" y2="146" stroke="#0f172a" stroke-width="1.0"/>
+      <text x="105" y="143" text-anchor="end" font-family="JetBrains Mono, Noto Sans JP, sans-serif" font-size="10" font-weight="700" fill="#0f172a">上階スラブ下端</text>
+  
+      <line x1="115" y1="545" x2="206" y2="545" stroke="#0284c7" stroke-width="0.85" stroke-dasharray="6 3"/>
+      <polygon points="115,545 109,536 121,536" fill="#ffffff" stroke="#0f172a" stroke-width="1.2"/>
+      <polygon points="115,545 115,536 121,536" fill="#0f172a"/>
+      <line x1="109" y1="536" x2="31" y2="536" stroke="#0f172a" stroke-width="1.0"/>
+      <text x="105" y="533" text-anchor="end" font-family="JetBrains Mono, Noto Sans JP, sans-serif" font-size="10" font-weight="700" fill="#0f172a">FL ±0 (SL ±0)</text>
+  <line x1="379.625" y1="155" x2="379.625" y2="49" stroke="#64748b" stroke-width="0.75"/><line x1="405.875" y1="155" x2="405.875" y2="49" stroke="#64748b" stroke-width="0.75"/><line x1="375.625" y1="54" x2="409.875" y2="54" stroke="#334155" stroke-width="0.9"/><line x1="376.625" y1="57" x2="382.625" y2="51" stroke="#0f172a" stroke-width="1.3"/><line x1="402.875" y1="57" x2="408.875" y2="51" stroke="#0f172a" stroke-width="1.3"/><text x="392.75" y="48" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="10.5" font-weight="600" fill="#0f172a">25</text>
+  <line x1="405.875" y1="155" x2="405.875" y2="49" stroke="#64748b" stroke-width="0.75"/><line x1="474.125" y1="155" x2="474.125" y2="49" stroke="#64748b" stroke-width="0.75"/><line x1="401.875" y1="54" x2="478.125" y2="54" stroke="#334155" stroke-width="0.9"/><line x1="402.875" y1="57" x2="408.875" y2="51" stroke="#0f172a" stroke-width="1.3"/><line x1="471.125" y1="57" x2="477.125" y2="51" stroke="#0f172a" stroke-width="1.3"/><text x="440" y="48" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="10.5" font-weight="600" fill="#0f172a">65</text>
+  <line x1="474.125" y1="155" x2="474.125" y2="49" stroke="#64748b" stroke-width="0.75"/><line x1="500.375" y1="155" x2="500.375" y2="49" stroke="#64748b" stroke-width="0.75"/><line x1="470.125" y1="54" x2="504.375" y2="54" stroke="#334155" stroke-width="0.9"/><line x1="471.125" y1="57" x2="477.125" y2="51" stroke="#0f172a" stroke-width="1.3"/><line x1="497.375" y1="57" x2="503.375" y2="51" stroke="#0f172a" stroke-width="1.3"/><text x="487.25" y="48" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="10.5" font-weight="600" fill="#0f172a">25</text>
+  <line x1="379.625" y1="54" x2="379.625" y2="25" stroke="#64748b" stroke-width="0.75"/><line x1="500.375" y1="54" x2="500.375" y2="25" stroke="#64748b" stroke-width="0.75"/><line x1="375.625" y1="30" x2="504.375" y2="30" stroke="#334155" stroke-width="0.9"/><line x1="376.625" y1="33" x2="382.625" y2="27" stroke="#0f172a" stroke-width="1.3"/><line x1="497.375" y1="33" x2="503.375" y2="27" stroke="#0f172a" stroke-width="1.3"/><text x="440" y="24" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="10.5" font-weight="600" fill="#0f172a">壁総厚 115</text>
+  
+  <line x1="374.625" y1="493" x2="167" y2="493" stroke="#64748b" stroke-width="0.75"/><line x1="210" y1="545" x2="167" y2="545" stroke="#64748b" stroke-width="0.75"/><line x1="172" y1="489" x2="172" y2="549" stroke="#334155" stroke-width="0.9"/><line x1="169" y1="496" x2="175" y2="490" stroke="#0f172a" stroke-width="1.3"/><line x1="169" y1="548" x2="175" y2="542" stroke="#0f172a" stroke-width="1.3"/><text x="165" y="523" text-anchor="end" font-family="JetBrains Mono, monospace" font-size="10.5" font-weight="600" fill="#0f172a">60</text>
+
+  <!-- Callouts -->
+  
+  <g><circle cx="504.375" cy="162" r="2.5" fill="#0284c7"/><polyline points="504.375,162 695,222 912,222" fill="none" stroke="#0284c7" stroke-width="0.95"/>
+      <text x="700" y="218" text-anchor="start" font-family="Noto Sans JP, Noto Sans SC, sans-serif" font-size="11" font-weight="700" fill="#0284c7">縁ビ（塩ビ廻縁）</text>
+      <text x="700" y="233" text-anchor="start" font-family="JetBrains Mono, Noto Sans JP, sans-serif" font-size="9.5" fill="#475569">PB上端逃げ 3mm 吸収・見切り</text></g>
+  <g><circle cx="440" cy="349" r="2.5" fill="#0369a1"/><polyline points="440,349 695,345 912,345" fill="none" stroke="#0369a1" stroke-width="0.95"/>
+      <text x="700" y="341" text-anchor="start" font-family="Noto Sans JP, Noto Sans SC, sans-serif" font-size="11" font-weight="700" fill="#0369a1">LGS-65形 + 振れ止め</text>
+      <text x="700" y="356" text-anchor="start" font-family="JetBrains Mono, Noto Sans JP, sans-serif" font-size="9.5" fill="#475569">WS-65 @303 + C-19×10 振れ止め</text></g>
+  <g><circle cx="493.8125" cy="420" r="2.5" fill="#0f172a"/><polyline points="493.8125,420 695,425 912,425" fill="none" stroke="#0f172a" stroke-width="0.95"/>
+      <text x="700" y="421" text-anchor="start" font-family="Noto Sans JP, Noto Sans SC, sans-serif" font-size="11" font-weight="700" fill="#0f172a">石膏ボード PB 12.5×2</text>
+      <text x="700" y="436" text-anchor="start" font-family="JetBrains Mono, Noto Sans JP, sans-serif" font-size="9.5" fill="#475569">両面2重張り（千鳥・錯縫張り）</text></g>
+  <g><circle cx="502.375" cy="519" r="2.5" fill="#475569"/><polyline points="502.375,519 695,510 912,510" fill="none" stroke="#475569" stroke-width="0.95"/>
+      <text x="700" y="506" text-anchor="start" font-family="Noto Sans JP, Noto Sans SC, sans-serif" font-size="11" font-weight="700" fill="#475569">ソフト巾木 H=60</text>
+      <text x="700" y="521" text-anchor="start" font-family="JetBrains Mono, Noto Sans JP, sans-serif" font-size="9.5" fill="#475569">床スラブ際ボード逃げ 5mm カバー</text></g>
+
+  <!-- Title Block -->
+  <g transform="translate(675, 598)">
+    <rect x="0" y="0" width="245" height="62" fill="#ffffff" stroke="#0f172a" stroke-width="1.2"/>
+    <line x1="0" y1="22" x2="245" y2="22" stroke="#cbd5e1" stroke-width="0.9"/>
+    <text x="10" y="15" font-family="Noto Sans JP, sans-serif" font-size="11" font-weight="700" fill="#0f172a">I02 LGS 間仕切り壁 断面詳細図</text>
+    <text x="10" y="37" font-family="JetBrains Mono, sans-serif" font-size="9.5" fill="#334155">LGS-65形（無断熱） / 総厚115mm</text>
+    <text x="10" y="53" font-family="JetBrains Mono, monospace" font-size="8.5" fill="#64748b">UNIT: mm / SCALE: 1:5 / JASS 26</text>
+  </g>
+</svg>

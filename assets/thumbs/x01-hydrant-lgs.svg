@@ -1,0 +1,111 @@
+
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1120 820" style="width:100%;height:100%;background:#ffffff;font-family:'Hiragino Kaku Gothic ProN','Yu Gothic',sans-serif;">
+    <defs>
+      <pattern id="insHatchX01" width="12" height="12" patternUnits="userSpaceOnUse"><rect width="12" height="12" fill="#8a8a8a"/><path d="M0,0 L12,12 M12,0 L0,12" stroke="#000000" stroke-width="0.9"/></pattern>
+    </defs>
+    <rect x="16" y="16" width="1088" height="788" fill="#ffffff" stroke="#0f172a" stroke-width="1.5"/>
+    <text x="36" y="45" font-size="16" font-weight="800" fill="#0f172a">X-01 屋内消火栓箱 × LGS内壁 埋込納まり 水平断面詳細図（S=1/8）</text>
+    <text x="36" y="64" font-size="11.5" fill="#475569">① 100形LGS＋背面ふかし（D200埋込箱＋耐火裏貼りPB12.5×2）</text>
+
+    <rect x="75" y="100" width="90" height="26" rx="4" fill="#f1f5f9" stroke="#64748b" stroke-width="1"/>
+    <text x="120" y="117" text-anchor="middle" font-size="12" font-weight="700" fill="#0f172a">背面側室</text>
+    <rect x="75" y="690" width="90" height="26" rx="4" fill="#e0f2fe" stroke="#0284c7" stroke-width="1"/>
+    <text x="120" y="707" text-anchor="middle" font-size="12" font-weight="700" fill="#0369a1">廊下（操作側）</text>
+
+    <!-- Left & Right LGS Wall Sections + Rockwool Insulation (Black X-cross on #8a8a8a!) -->
+    
+        <rect x="50.8" y="357.5" width="197.2" height="58" fill="url(#insHatchX01)" stroke="#0f172a" stroke-width="1.2"/>
+        <rect x="50.8" y="415.5" width="197.2" height="14.5" fill="#fef08a" stroke="#0f172a" stroke-width="1.2"/>
+        <rect x="50.8" y="343" width="197.2" height="14.5" fill="#fef08a" stroke="#0f172a" stroke-width="1.2"/>
+      
+        <rect x="712" y="357.5" width="197.20000000000005" height="58" fill="url(#insHatchX01)" stroke="#0f172a" stroke-width="1.2"/>
+        <rect x="712" y="415.5" width="197.20000000000005" height="14.5" fill="#fef08a" stroke="#0f172a" stroke-width="1.2"/>
+        <rect x="712" y="343" width="197.20000000000005" height="14.5" fill="#fef08a" stroke="#0f172a" stroke-width="1.2"/>
+      
+
+    <!-- Opening Reinforcement Steel Columns □-50×50 flanking Hydrant Box -->
+    <rect x="248" y="357.5" width="29" height="58" fill="#334155" stroke="#0f172a" stroke-width="1.6"/>
+    <rect x="683" y="357.5" width="29" height="58" fill="#334155" stroke="#0f172a" stroke-width="1.6"/>
+
+    <!-- Back Fire-Rated Lining PB-12.5×2 (Continuous in Flush / Fukashi Bump-out in LGS100!) -->
+    <rect x="248" y="299.5" width="464" height="14.5" fill="#fef08a" stroke="#0f172a" stroke-width="1.5"/>
+    
+      <rect x="248" y="299.5" width="14.5" height="43.5" fill="#fef08a" stroke="#0f172a" stroke-width="1.2"/>
+      <rect x="697.5" y="299.5" width="14.5" height="43.5" fill="#fef08a" stroke="#0f172a" stroke-width="1.2"/>
+    
+
+    <!-- Recessed Hydrant Box Body (W=700, D=200) -->
+    <rect x="277" y="314" width="406" height="116" fill="#f8fafc" stroke="#0f172a" stroke-width="2.2"/>
+    <!-- Internal 65A Standpipe + 40A Valve + Hose Reel -->
+    <circle cx="625" cy="360.4" r="18" fill="#ef4444" stroke="#0f172a" stroke-width="1.6"/>
+    <text x="625" y="364.4" text-anchor="middle" font-size="9" font-weight="800" fill="#ffffff">65A</text>
+    <rect x="555.4" y="348.8" width="58" height="16" fill="#f59e0b" stroke="#0f172a" stroke-width="1.2"/>
+    <rect x="311.8" y="334.3" width="214.59999999999997" height="63.80000000000001" rx="6" fill="#e2e8f0" stroke="#475569" stroke-width="1.3"/>
+    <text x="419.1" y="370.2" text-anchor="middle" font-size="11" font-weight="700" fill="#334155">消火ホース・ノズル</text>
+
+    <rect x="268.3" y="435.8" width="423.40000000000003" height="10" fill="#dc2626" stroke="#0f172a" stroke-width="1.4"/>
+
+    <!-- Dimensions -->
+    
+      <line x1="277" y1="314" x2="277" y2="239.4" stroke="#475569" stroke-width="0.7"/>
+      <line x1="683" y1="314" x2="683" y2="239.4" stroke="#475569" stroke-width="0.7"/>
+      <line x1="273" y1="244.4" x2="687" y2="244.4" stroke="#0f172a" stroke-width="0.9"/>
+      <circle cx="277" cy="244.4" r="2.2" fill="#0f172a"/>
+      <circle cx="683" cy="244.4" r="2.2" fill="#0f172a"/>
+      <text x="480.0" y="239.4" text-anchor="middle" font-size="10.5" font-weight="600" fill="#0f172a">消火栓箱 W=700</text>
+    
+    
+      <line x1="248" y1="357.5" x2="248" y2="239.4" stroke="#475569" stroke-width="0.7"/>
+      <line x1="277" y1="357.5" x2="277" y2="239.4" stroke="#475569" stroke-width="0.7"/>
+      <line x1="244" y1="244.4" x2="281" y2="244.4" stroke="#0f172a" stroke-width="0.9"/>
+      <circle cx="248" cy="244.4" r="2.2" fill="#0f172a"/>
+      <circle cx="277" cy="244.4" r="2.2" fill="#0f172a"/>
+      <text x="262.5" y="239.4" text-anchor="middle" font-size="10.5" font-weight="600" fill="#0f172a">□50</text>
+    
+    
+      <line x1="683" y1="314" x2="895" y2="314" stroke="#475569" stroke-width="0.7"/>
+      <line x1="683" y1="430" x2="895" y2="430" stroke="#475569" stroke-width="0.7"/>
+      <line x1="890" y1="310" x2="890" y2="434" stroke="#0f172a" stroke-width="0.9"/>
+      <circle cx="890" cy="314" r="2.2" fill="#0f172a"/>
+      <circle cx="890" cy="430" r="2.2" fill="#0f172a"/>
+      <text x="897" y="376" text-anchor="start" font-size="10.5" font-weight="600" fill="#0f172a">箱奥行 D=200</text>
+    
+    
+      <line x1="712" y1="299.5" x2="965" y2="299.5" stroke="#475569" stroke-width="0.7"/>
+      <line x1="712" y1="430" x2="965" y2="430" stroke="#475569" stroke-width="0.7"/>
+      <line x1="960" y1="295.5" x2="960" y2="434" stroke="#0f172a" stroke-width="0.9"/>
+      <circle cx="960" cy="299.5" r="2.2" fill="#0f172a"/>
+      <circle cx="960" cy="430" r="2.2" fill="#0f172a"/>
+      <text x="967" y="368.8" text-anchor="start" font-size="10.5" font-weight="600" fill="#0f172a">ふかし 225</text>
+    
+
+    <!-- Callouts -->
+    
+      <circle cx="480" cy="307" r="2.4" fill="#0f172a"/>
+      <polyline points="480,307 607.6,203.8 680,203.8" fill="none" stroke="#334155" stroke-width="1"/>
+      <text x="685" y="200.8" text-anchor="start" font-size="11" font-weight="700" fill="#0f172a">背面ふかし＋耐火裏貼り PB-12.5×2</text>
+      <text x="685" y="214.8" text-anchor="start" font-size="9.5" fill="#475569">防火区画の耐火性能欠損を防止</text>
+    
+    
+      <circle cx="262.5" cy="386.5" r="2.4" fill="#0f172a"/>
+      <polyline points="262.5,386.5 155.2,250.2 210,250.2" fill="none" stroke="#334155" stroke-width="1"/>
+      <text x="215" y="247.2" text-anchor="start" font-size="11" font-weight="700" fill="#0f172a">開口補強柱 □-50×50 通し</text>
+      <text x="215" y="261.2" text-anchor="start" font-size="9.5" fill="#475569">上下スラブ定着・箱荷重支持</text>
+    
+    
+      <circle cx="625" cy="360.4" r="2.4" fill="#0f172a"/>
+      <polyline points="625,360.4 781.6,325.6 820,325.6" fill="none" stroke="#334155" stroke-width="1"/>
+      <text x="825" y="322.6" text-anchor="start" font-size="11" font-weight="700" fill="#0f172a">消火立管 65A ＋ 40A消火栓弁</text>
+      <text x="825" y="336.6" text-anchor="start" font-size="9.5" fill="#475569">スラブ貫通部は耐火パテ・防火区画貫通処理</text>
+    
+    
+      <circle cx="816.4" cy="383.6" r="2.4" fill="#0f172a"/>
+      <polyline points="816.4,383.6 839.6,511.2 760,511.2" fill="none" stroke="#334155" stroke-width="1"/>
+      <text x="755" y="508.2" text-anchor="end" font-size="11" font-weight="700" fill="#0f172a">LGS壁＋ロックウール充填</text>
+      <text x="755" y="522.2" text-anchor="end" font-size="9.5" fill="#475569">断熱・遮音共通 Xクロス凡例</text>
+    
+
+    <rect x="760" y="734" width="328" height="56" fill="#f8fafc" stroke="#0f172a" stroke-width="1"/>
+    <text x="774" y="756" font-size="11.5" font-weight="800" fill="#0f172a">LOD 400 LAB ｜ X-01 屋内消火栓×LGS壁</text>
+    <text x="774" y="776" font-size="10" fill="#475569">尺度：S=1/8　単位：mm　耐火裏貼り・防火貫通準拠</text>
+  </svg>

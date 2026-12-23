@@ -1,4 +1,5 @@
 import { mountViewer } from './viewer.js';
+import { SITE_CONFIG } from './site-config.js';
 
 /**
  * Shared 3-Column Viewer Shell DOM Builder.
@@ -58,6 +59,7 @@ export function renderViewerShell(mountTarget, options = {}) {
         <button id="btn-toggle-sidebar" type="button" aria-label="カタログ切替" title="左メニュー開閉" class="p-1.5 rounded-lg text-slate-300 bg-slate-800/80 hover:bg-slate-700 border border-slate-700/70 transition-colors shrink-0">
           <i data-lucide="panel-left" class="w-4 h-4"></i>
         </button>
+        ${isDev ? `
         <div class="w-7 h-7 rounded-lg bg-sky-500/15 border border-sky-400/40 flex items-center justify-center shrink-0">
           <i data-lucide="boxes" class="w-3.5 h-3.5 text-sky-400"></i>
         </div>
@@ -65,12 +67,26 @@ export function renderViewerShell(mountTarget, options = {}) {
           <span class="font-bold tracking-tight text-sm sm:text-base text-white truncate">LOD 400 LAB</span>
           <span class="hidden sm:inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-mono-tech font-medium bg-sky-500/15 text-sky-300 border border-sky-500/30">WEB3D + PBR + LOI</span>
           <span id="bc-mobile-node" class="md:hidden inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-mono-tech font-semibold bg-sky-500/15 text-sky-300 border border-sky-500/30 truncate max-w-[140px]"></span>
+        </div>` : `
+        <a href="./index.html" data-viewer-nav="home" class="flex items-center gap-2 min-w-0 group" title="トップページへ戻る">
+          <div class="w-7 h-7 rounded-lg bg-sky-500/15 border border-sky-400/40 flex items-center justify-center shrink-0 group-hover:border-sky-300 transition-colors">
+            <i data-lucide="boxes" class="w-3.5 h-3.5 text-sky-400"></i>
+          </div>
+          <span class="font-bold tracking-tight text-sm sm:text-base text-white group-hover:text-sky-300 transition-colors truncate">${SITE_CONFIG.brandName}</span>
+        </a>
+        <div class="hidden xl:flex items-center gap-1 pl-2 border-l border-slate-800">
+          <a href="./index.html" data-viewer-nav="home" class="px-2 py-1 rounded-md text-xs font-medium text-slate-300 hover:text-white hover:bg-slate-800/80 transition-colors">ホーム</a>
+          <a href="./catalog.html" data-viewer-nav="catalog" class="px-2 py-1 rounded-md text-xs font-medium text-slate-300 hover:text-white hover:bg-slate-800/80 transition-colors">納まり一覧</a>
         </div>
+        <span id="bc-mobile-node" class="md:hidden inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-mono-tech font-semibold bg-sky-500/15 text-sky-300 border border-sky-500/30 truncate max-w-[120px]"></span>`}
       </div>
 
       <!-- Center: Active Node Breadcrumb -->
       <div id="active-breadcrumb" class="hidden md:flex items-center gap-2 px-3 py-1 rounded-lg bg-slate-900/90 border border-slate-800 text-xs text-slate-300 min-w-0 truncate">
-        <span id="bc-group" class="font-mono-tech text-[10px] font-semibold px-1.5 py-0.5 rounded bg-sky-500/15 text-sky-300 border border-sky-500/30 shrink-0"></span>
+        ${isDev
+          ? `<span id="bc-group" class="font-mono-tech text-[10px] font-semibold px-1.5 py-0.5 rounded bg-sky-500/15 text-sky-300 border border-sky-500/30 shrink-0"></span>`
+          : `<a id="bc-group" href="./catalog.html" data-viewer-nav="category" title="この専門分類の一覧を見る" class="font-mono-tech text-[10px] font-semibold px-1.5 py-0.5 rounded bg-sky-500/15 text-sky-300 border border-sky-500/30 hover:brightness-125 transition-all shrink-0"></a>`
+        }
         <span class="text-slate-600">/</span>
         <span id="bc-node" class="truncate font-medium text-slate-100"></span>
       </div>
@@ -116,6 +132,17 @@ export function renderViewerShell(mountTarget, options = {}) {
           </button>
         </div>
       </div>
+      ${isDev ? '' : `
+      <div class="px-2.5 pt-2.5 pb-1 grid grid-cols-2 gap-1.5 border-b border-slate-800/70">
+        <a href="./index.html" data-viewer-nav="home" class="inline-flex items-center justify-center gap-1 px-2 py-1.5 rounded-lg text-[11px] font-medium bg-slate-900/80 hover:bg-slate-800 text-slate-200 border border-slate-800 transition-colors">
+          <i data-lucide="home" class="w-3 h-3 text-sky-400"></i>
+          <span>ホーム</span>
+        </a>
+        <a href="./catalog.html" data-viewer-nav="catalog" class="inline-flex items-center justify-center gap-1 px-2 py-1.5 rounded-lg text-[11px] font-medium bg-slate-900/80 hover:bg-slate-800 text-slate-200 border border-slate-800 transition-colors">
+          <i data-lucide="layout-grid" class="w-3 h-3 text-sky-400"></i>
+          <span>納まり一覧</span>
+        </a>
+      </div>`}
       <nav id="node-tabs" class="p-2.5 space-y-2.5" aria-label="モデル切替"></nav>
     </aside>
 
@@ -330,7 +357,7 @@ export function renderViewerShell(mountTarget, options = {}) {
       <div class="flex items-center justify-between border-b border-slate-800 pb-3">
         <div class="flex items-center gap-2">
           <i data-lucide="boxes" class="w-5 h-5 text-sky-400"></i>
-          <h3 class="text-base font-bold text-white">LOD 400 LAB について</h3>
+          <h3 class="text-base font-bold text-white">${isDev ? "LOD 400 LAB" : SITE_CONFIG.brandName} について</h3>
         </div>
         <button aria-label="閉じる" id="btn-close-modal" type="button" class="p-1 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800">
           <i data-lucide="x" class="w-4 h-4"></i>
@@ -338,7 +365,7 @@ export function renderViewerShell(mountTarget, options = {}) {
       </div>
       <div class="space-y-3 text-xs text-slate-300 leading-relaxed">
         <p>
-          <strong class="text-white">LOD 400 LAB</strong> は、2D 納まり図では空間把握が難しい建築施工ディテールを、ブラウザからプラグイン不要で 360° 回転・断面確認できる Web3D 学習プラットフォームです。
+          <strong class="text-white">${isDev ? "LOD 400 LAB" : SITE_CONFIG.brandName}</strong> は、2D 納まり図では空間把握が難しい建築施工ディテールを、ブラウザからプラグイン不要で 360° 回転・断面確認できる Web3D 学習プラットフォームです。
         </p>
         <div class="bg-slate-900/90 border border-slate-800 rounded-xl p-3 space-y-1.5">
           <div class="font-semibold text-sky-300">LOD 400 深化ディテール ＆ PBR 質感レンダリング</div>
@@ -472,6 +499,29 @@ export function bootViewerPage(options = {}) {
 
   if (mode === 'dev') {
     devUI = wireDevToolbar(viewer);
+  } else {
+    if (typeof options.onNavigateHome === 'function') {
+      mountEl.querySelectorAll('[data-viewer-nav="home"]').forEach(el => {
+        el.addEventListener('click', e => {
+          e.preventDefault();
+          options.onNavigateHome();
+        });
+      });
+    }
+    if (typeof options.onNavigateCatalog === 'function') {
+      mountEl.querySelectorAll('[data-viewer-nav="catalog"]').forEach(el => {
+        el.addEventListener('click', e => {
+          e.preventDefault();
+          options.onNavigateCatalog({});
+        });
+      });
+      mountEl.querySelectorAll('[data-viewer-nav="category"]').forEach(el => {
+        el.addEventListener('click', e => {
+          e.preventDefault();
+          options.onNavigateCatalog({ category: el.dataset.category || '' });
+        });
+      });
+    }
   }
   return viewer;
 }

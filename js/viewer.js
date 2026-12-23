@@ -1118,8 +1118,12 @@ export function mountViewer(options = {}) {
     const bcGroup = document.getElementById('bc-group');
     const bcNode = document.getElementById('bc-node');
     if (meta && bcGroup && bcNode) {
-      bcGroup.textContent = meta.group.code + ' ' + meta.group.label;
-      bcGroup.className = 'font-mono-tech text-[10px] font-semibold px-1.5 py-0.5 rounded border shrink-0 ' + meta.accent.badge;
+      bcGroup.textContent = meta.group.code + '｜' + meta.group.label;
+      bcGroup.className = 'font-mono-tech text-[10px] font-semibold px-1.5 py-0.5 rounded border shrink-0 ' + meta.accent.badge + (bcGroup.tagName === 'A' ? ' hover:brightness-125 transition-all' : '');
+      if (bcGroup.tagName === 'A') {
+        bcGroup.href = './catalog.html?category=' + encodeURIComponent(meta.group.code);
+        bcGroup.dataset.category = meta.group.code;
+      }
       bcNode.textContent = (displayCode ? displayCode + ' ' : '') + meta.item.label;
       const bcMob = document.getElementById('bc-mobile-node');
       if (bcMob) bcMob.textContent = (displayCode ? displayCode + ' ' : '') + meta.item.label;

@@ -1,0 +1,94 @@
+
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1120 820" style="width:100%;height:100%;background:#ffffff;font-family:'Hiragino Kaku Gothic ProN','Yu Gothic',sans-serif;">
+    <defs>
+      <pattern id="rcHatchE02" width="48" height="48" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="48" height="48" fill="#c0c0c0"/><line x1="0" y1="0" x2="0" y2="48" stroke="#000000" stroke-width="0.9"/><line x1="4" y1="0" x2="4" y2="48" stroke="#000000" stroke-width="0.9"/><line x1="8" y1="0" x2="8" y2="48" stroke="#000000" stroke-width="0.9"/></pattern>
+      <pattern id="insHatchE02" width="12" height="12" patternUnits="userSpaceOnUse"><rect width="12" height="12" fill="#8a8a8a"/><path d="M0,0 L12,12 M12,0 L0,12" stroke="#000000" stroke-width="0.9"/></pattern>
+    </defs>
+    <rect x="16" y="16" width="1088" height="788" fill="#ffffff" stroke="#0f172a" stroke-width="1.5"/>
+    <text x="36" y="45" font-size="16" font-weight="800" fill="#0f172a">E-02 AWサッシ × RC在来外壁 下枠納まり 縦断面詳細図（S=1/4）</text>
+    <text x="36" y="64" font-size="11.5" fill="#475569">① 外部ふかし20＋RC200（D13複配筋・開口補強D16）＋内壁RC直仕上　｜　RC外露面＝実線・ふかし/トロ境界面＝破線</text>
+    <rect x="90" y="96" width="84" height="26" rx="4" fill="#f1f5f9" stroke="#64748b" stroke-width="1"/>
+    <text x="132" y="113" text-anchor="middle" font-size="12" font-weight="700" fill="#0f172a">外　部</text>
+    <rect x="660" y="96" width="84" height="26" rx="4" fill="#e0f2fe" stroke="#0284c7" stroke-width="1"/>
+    <text x="702" y="113" text-anchor="middle" font-size="12" font-weight="700" fill="#0369a1">室　内</text>
+    <rect x="330" y="450" width="210" height="273" fill="url(#rcHatchE02)"/>
+    <rect x="309" y="450" width="21" height="273" fill="#e2e8f0" stroke="#0f172a" stroke-width="1.6"/>
+    <line x1="330" y1="450" x2="330" y2="723" stroke="#0f172a" stroke-width="1.5" stroke-dasharray="6,4"/>
+    <line x1="330" y1="450" x2="540" y2="450" stroke="#0f172a" stroke-width="1.5" stroke-dasharray="6,4"/>
+    
+    <line x1="377.3" y1="486.8" x2="377.3" y2="712.5" stroke="#b91c1c" stroke-width="1.4"/>
+    <line x1="492.8" y1="486.8" x2="492.8" y2="712.5" stroke="#b91c1c" stroke-width="1.4"/>
+    <circle cx="377.3" cy="494.1" r="4" fill="#b91c1c"/>
+    <circle cx="492.8" cy="494.1" r="4" fill="#b91c1c"/>
+    <rect x="340.5" y="423.8" width="126" height="26.19999999999999" fill="#cbd5e1" stroke="#475569" stroke-width="1.1"/>
+    <line x1="403.5" y1="423.8" x2="403.5" y2="486.8" stroke="#1e293b" stroke-width="2.2"/>
+    <polyline points="279.6,456.3 285.9,439.5 351,426.9 351,399.6" fill="none" stroke="#0f172a" stroke-width="2.4"/>
+    <rect x="342.6" y="412.2" width="10" height="10" fill="#0f172a"/>
+    <rect x="353.1" y="374.4" width="105" height="49.400000000000034" fill="#64748b" stroke="#0f172a" stroke-width="1.8"/>
+    <rect x="365.7" y="384.9" width="29.400000000000034" height="29.400000000000034" fill="#ffffff" stroke="#0f172a" stroke-width="1.0"/>
+    <rect x="409.8" y="384.9" width="35.69999999999999" height="29.400000000000034" fill="#ffffff" stroke="#0f172a" stroke-width="1.0"/>
+    <rect x="386.7" y="156" width="7" height="218.39999999999998" fill="#bae6fd" stroke="#0284c7" stroke-width="1.2"/>
+    <rect x="407.7" y="156" width="7" height="218.39999999999998" fill="#bae6fd" stroke="#0284c7" stroke-width="1.2"/>
+    <rect x="394.1" y="363.9" width="13" height="10" fill="#1e293b"/>
+    <line x1="540" y1="450" x2="540" y2="723" stroke="#0f172a" stroke-width="2.2"/>
+    
+      <line x1="309" y1="723" x2="309" y2="749.5" stroke="#475569" stroke-width="0.7"/>
+      <line x1="330" y1="723" x2="330" y2="749.5" stroke="#475569" stroke-width="0.7"/>
+      <line x1="305" y1="754.5" x2="334" y2="754.5" stroke="#0f172a" stroke-width="0.9"/>
+      <circle cx="309" cy="754.5" r="2.2" fill="#0f172a"/>
+      <circle cx="330" cy="754.5" r="2.2" fill="#0f172a"/>
+      <text x="319.5" y="749.5" text-anchor="middle" font-size="10.5" font-weight="600" fill="#0f172a">ふかし20</text>
+    
+    
+      <line x1="330" y1="723" x2="330" y2="749.5" stroke="#475569" stroke-width="0.7"/>
+      <line x1="540" y1="723" x2="540" y2="749.5" stroke="#475569" stroke-width="0.7"/>
+      <line x1="326" y1="754.5" x2="544" y2="754.5" stroke="#0f172a" stroke-width="0.9"/>
+      <circle cx="330" cy="754.5" r="2.2" fill="#0f172a"/>
+      <circle cx="540" cy="754.5" r="2.2" fill="#0f172a"/>
+      <text x="435.0" y="749.5" text-anchor="middle" font-size="10.5" font-weight="600" fill="#0f172a">RC外壁 200</text>
+    
+    
+    
+      <line x1="309" y1="423.8" x2="205" y2="423.8" stroke="#475569" stroke-width="0.7"/>
+      <line x1="309" y1="450" x2="205" y2="450" stroke="#475569" stroke-width="0.7"/>
+      <line x1="210" y1="419.8" x2="210" y2="454" stroke="#0f172a" stroke-width="0.9"/>
+      <circle cx="210" cy="423.8" r="2.2" fill="#0f172a"/>
+      <circle cx="210" cy="450" r="2.2" fill="#0f172a"/>
+      <text x="203" y="440.9" text-anchor="end" font-size="10.5" font-weight="600" fill="#0f172a">トロ 25</text>
+    
+    
+      <line x1="353.1" y1="374.4" x2="205" y2="374.4" stroke="#475569" stroke-width="0.7"/>
+      <line x1="353.1" y1="423.8" x2="205" y2="423.8" stroke="#475569" stroke-width="0.7"/>
+      <line x1="210" y1="370.4" x2="210" y2="427.8" stroke="#0f172a" stroke-width="0.9"/>
+      <circle cx="210" cy="374.4" r="2.2" fill="#0f172a"/>
+      <circle cx="210" cy="423.8" r="2.2" fill="#0f172a"/>
+      <text x="203" y="403.1" text-anchor="end" font-size="10.5" font-weight="600" fill="#0f172a">下枠 47</text>
+    
+    
+      <circle cx="403.5" cy="250.5" r="2.4" fill="#0f172a"/>
+      <polyline points="403.5,250.5 687,198 700,198" fill="none" stroke="#334155" stroke-width="1"/>
+      <text x="705" y="195" text-anchor="start" font-size="11" font-weight="700" fill="#0f172a">複層ガラス（Low-E 6+A12+6）</text>
+      <text x="705" y="209" text-anchor="start" font-size="9.5" fill="#475569">セッティングブロック＋押縁ビード納まり</text>
+    
+    
+      <circle cx="450.8" cy="395.4" r="2.4" fill="#0f172a"/>
+      <polyline points="450.8,395.4 687,303 700,303" fill="none" stroke="#334155" stroke-width="1"/>
+      <text x="705" y="300" text-anchor="start" font-size="11" font-weight="700" fill="#0f172a">AWアルミサッシ 多室中空押出下枠</text>
+      <text x="705" y="314" text-anchor="start" font-size="9.5" fill="#475569">溶接アンカー固定＋防水トロ詰め t=25</text>
+    
+    
+      <circle cx="300.6" cy="441.6" r="2.4" fill="#0f172a"/>
+      <polyline points="300.6,441.6 214.5,350.3 185,350.3" fill="none" stroke="#334155" stroke-width="1"/>
+      <text x="180" y="347.3" text-anchor="end" font-size="11" font-weight="700" fill="#0f172a">アルミ水切り（1/6勾配）</text>
+      <text x="180" y="361.3" text-anchor="end" font-size="9.5" fill="#475569">外部ふかし t=20 ＋ シール</text>
+    
+    
+      <circle cx="477" cy="576" r="2.4" fill="#0f172a"/>
+      <polyline points="477,576 708,576 700,576" fill="none" stroke="#334155" stroke-width="1"/>
+      <text x="695" y="573" text-anchor="end" font-size="11" font-weight="700" fill="#0f172a">室内側 RC直仕上（開口D16補強筋）</text>
+      <text x="695" y="587" text-anchor="end" font-size="9.5" fill="#475569">U形幅止め＋D13ダブル配筋</text>
+    
+    <rect x="760" y="734" width="328" height="56" fill="#f8fafc" stroke="#0f172a" stroke-width="1"/>
+    <text x="774" y="756" font-size="11.5" font-weight="800" fill="#0f172a">LOD 400 LAB ｜ E-02 AWサッシ×RC外壁</text>
+    <text x="774" y="776" font-size="10" fill="#475569">尺度：S=1/4　単位：mm　RC境界線ルール準拠</text>
+  </svg>

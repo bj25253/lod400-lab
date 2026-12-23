@@ -1,0 +1,95 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 920 620" width="920" height="620" style="background:#ffffff; display:block;">
+    <defs>
+      <pattern id="rc-triple-i07" width="48" height="48" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="48" height="48" fill="#c0c0c0"/><line x1="0" y1="0" x2="0" y2="48" stroke="#000000" stroke-width="0.9"/><line x1="4" y1="0" x2="4" y2="48" stroke="#000000" stroke-width="0.9"/><line x1="8" y1="0" x2="8" y2="48" stroke="#000000" stroke-width="0.9"/></pattern>
+      <pattern id="rockwool-i07" width="12" height="12" patternUnits="userSpaceOnUse">
+        <rect width="12" height="12" fill="#f8fafc"/>
+        <circle cx="3" cy="4" r="0.9" fill="#64748b"/>
+        <circle cx="9" cy="8" r="1.1" fill="#64748b"/>
+        <line x1="1" y1="10" x2="5" y2="9" stroke="#94a3b8" stroke-width="0.6"/>
+      </pattern>
+    </defs>
+
+    <!-- Title Block -->
+    <text x="24" y="30" font-family="Noto Sans JP, sans-serif" font-size="14" font-weight="700" fill="#0f172a">I07 天井下地・仕上 断面詳細図（S=1:5相当）</text>
+    <text x="24" y="48" font-family="JetBrains Mono, monospace" font-size="10.5" fill="#475569">① 石膏ボード天井 ｜ S/W野縁@300＋GB-R t=9.5 突付け</text>
+    <rect x="692" y="16" width="204" height="36" rx="4" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1"/>
+    <text x="794" y="31" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="9.5" font-weight="700" fill="#0f172a">JIS 19形 吊り天井標準詳細</text>
+    <text x="794" y="45" text-anchor="middle" font-family="Noto Sans JP, sans-serif" font-size="9" fill="#475569">全ねじW3/8 ＋ 斜め振れ止めブレース</text>
+
+    <!-- Upper RC Slab -->
+    <rect x="135" y="74" width="630" height="78" fill="url(#rc-triple-i07)"/>
+    <line x1="135" y1="152" x2="765" y2="152" stroke="#0f172a" stroke-width="2.1"/>
+    <line x1="135" y1="74" x2="765" y2="74" stroke="#64748b" stroke-width="1" stroke-dasharray="6,3"/>
+
+    <!-- Hangers, Inserts, Sway Brace -->
+    <polygon points="246,152 264,152 261,130 249,130" fill="#64748b" stroke="#0f172a" stroke-width="1.2"/><line x1="255" y1="136" x2="255" y2="392" stroke="#1e293b" stroke-width="2.2"/><line x1="252.5" y1="166" x2="257.5" y2="164" stroke="#475569" stroke-width="0.7"/><line x1="252.5" y1="180" x2="257.5" y2="178" stroke="#475569" stroke-width="0.7"/><line x1="252.5" y1="194" x2="257.5" y2="192" stroke="#475569" stroke-width="0.7"/><line x1="252.5" y1="208" x2="257.5" y2="206" stroke="#475569" stroke-width="0.7"/><line x1="252.5" y1="222" x2="257.5" y2="220" stroke="#475569" stroke-width="0.7"/><line x1="252.5" y1="236" x2="257.5" y2="234" stroke="#475569" stroke-width="0.7"/><line x1="252.5" y1="250" x2="257.5" y2="248" stroke="#475569" stroke-width="0.7"/><line x1="252.5" y1="264" x2="257.5" y2="262" stroke="#475569" stroke-width="0.7"/><line x1="252.5" y1="278" x2="257.5" y2="276" stroke="#475569" stroke-width="0.7"/><line x1="252.5" y1="292" x2="257.5" y2="290" stroke="#475569" stroke-width="0.7"/><line x1="252.5" y1="306" x2="257.5" y2="304" stroke="#475569" stroke-width="0.7"/><line x1="252.5" y1="320" x2="257.5" y2="318" stroke="#475569" stroke-width="0.7"/><rect x="249" y="328" width="12" height="5" fill="#94a3b8" stroke="#0f172a" stroke-width="1"/><rect x="249" y="334" width="12" height="5" fill="#94a3b8" stroke="#0f172a" stroke-width="1"/><path d="M 245 339 L 245 388 L 265 388 L 265 354" fill="none" stroke="#0f172a" stroke-width="2"/><polygon points="606,152 624,152 621,130 609,130" fill="#64748b" stroke="#0f172a" stroke-width="1.2"/><line x1="615" y1="136" x2="615" y2="392" stroke="#1e293b" stroke-width="2.2"/><line x1="612.5" y1="166" x2="617.5" y2="164" stroke="#475569" stroke-width="0.7"/><line x1="612.5" y1="180" x2="617.5" y2="178" stroke="#475569" stroke-width="0.7"/><line x1="612.5" y1="194" x2="617.5" y2="192" stroke="#475569" stroke-width="0.7"/><line x1="612.5" y1="208" x2="617.5" y2="206" stroke="#475569" stroke-width="0.7"/><line x1="612.5" y1="222" x2="617.5" y2="220" stroke="#475569" stroke-width="0.7"/><line x1="612.5" y1="236" x2="617.5" y2="234" stroke="#475569" stroke-width="0.7"/><line x1="612.5" y1="250" x2="617.5" y2="248" stroke="#475569" stroke-width="0.7"/><line x1="612.5" y1="264" x2="617.5" y2="262" stroke="#475569" stroke-width="0.7"/><line x1="612.5" y1="278" x2="617.5" y2="276" stroke="#475569" stroke-width="0.7"/><line x1="612.5" y1="292" x2="617.5" y2="290" stroke="#475569" stroke-width="0.7"/><line x1="612.5" y1="306" x2="617.5" y2="304" stroke="#475569" stroke-width="0.7"/><line x1="612.5" y1="320" x2="617.5" y2="318" stroke="#475569" stroke-width="0.7"/><rect x="609" y="328" width="12" height="5" fill="#94a3b8" stroke="#0f172a" stroke-width="1"/><rect x="609" y="334" width="12" height="5" fill="#94a3b8" stroke="#0f172a" stroke-width="1"/><path d="M 605 339 L 605 388 L 625 388 L 625 354" fill="none" stroke="#0f172a" stroke-width="2"/><line x1="612" y1="170" x2="360" y2="346" stroke="#475569" stroke-width="3.2"/><line x1="612" y1="170" x2="360" y2="346" stroke="#cbd5e1" stroke-width="1.2"/>
+
+    <!-- Nobuchi-uke C-38x12x1.6 (Continuous Beam Profile) -->
+    <rect x="150" y="342" width="600" height="42" fill="#e2e8f0" stroke="#0f172a" stroke-width="1.6"/>
+    <line x1="150" y1="349" x2="750" y2="349" stroke="#64748b" stroke-width="0.9" stroke-dasharray="5,3"/>
+    <line x1="150" y1="377" x2="750" y2="377" stroke="#64748b" stroke-width="0.9" stroke-dasharray="5,3"/>
+
+    <!-- Mode-specific Ceiling Grid & Boards -->
+    <rect x="198" y="384" width="24" height="24" fill="#e2e8f0" stroke="#0f172a" stroke-width="1.5"/><path d="M 195 389 L 195 356 L 225 356 L 225 389" fill="none" stroke="#2563eb" stroke-width="1.2"/><rect x="318" y="384" width="24" height="24" fill="#e2e8f0" stroke="#0f172a" stroke-width="1.5"/><path d="M 315 389 L 315 356 L 345 356 L 345 389" fill="none" stroke="#2563eb" stroke-width="1.2"/><rect x="558" y="384" width="24" height="24" fill="#e2e8f0" stroke="#0f172a" stroke-width="1.5"/><path d="M 555 389 L 555 356 L 585 356 L 585 389" fill="none" stroke="#2563eb" stroke-width="1.2"/><rect x="678" y="384" width="24" height="24" fill="#e2e8f0" stroke="#0f172a" stroke-width="1.5"/><path d="M 675 389 L 675 356 L 705 356 L 705 389" fill="none" stroke="#2563eb" stroke-width="1.2"/><rect x="425" y="384" width="50" height="24" fill="#cbd5e1" stroke="#0f172a" stroke-width="1.6"/><line x1="450" y1="384" x2="450" y2="408" stroke="#475569" stroke-width="1"/><rect x="155" y="408" width="294.2" height="14" fill="#fef9c3" stroke="#0f172a" stroke-width="1.4"/><rect x="450.8" y="408" width="294.2" height="14" fill="#fef9c3" stroke="#0f172a" stroke-width="1.4"/><line x1="436" y1="424" x2="436" y2="400" stroke="#dc2626" stroke-width="1.3"/><line x1="464" y1="424" x2="464" y2="400" stroke="#dc2626" stroke-width="1.3"/><rect x="432" y="422" width="36" height="3" fill="#94a3b8"/>
+
+    <!-- Level Marks & Dimensions -->
+    
+      <polygon points="783,152 777,141 789,141" fill="#0f172a"/>
+      <line x1="783" y1="141" x2="855" y2="141" stroke="#0f172a" stroke-width="1"/>
+      <text x="793" y="137" text-anchor="start" font-family="JetBrains Mono, monospace" font-size="10.5" font-weight="700" fill="#0f172a">上階SL下端</text>
+    
+    
+      <polygon points="783,422 777,411 789,411" fill="#0f172a"/>
+      <line x1="783" y1="411" x2="855" y2="411" stroke="#0f172a" stroke-width="1"/>
+      <text x="793" y="407" text-anchor="start" font-family="JetBrains Mono, monospace" font-size="10.5" font-weight="700" fill="#0f172a">CL±0</text>
+    
+    <line x1="135" y1="152" x2="97" y2="152" stroke="#64748b" stroke-width="0.75"/><line x1="155" y1="422" x2="97" y2="422" stroke="#64748b" stroke-width="0.75"/><line x1="102" y1="148" x2="102" y2="426" stroke="#334155" stroke-width="0.9"/><line x1="99" y1="155" x2="105" y2="149" stroke="#0f172a" stroke-width="1.3"/><line x1="99" y1="425" x2="105" y2="419" stroke="#0f172a" stroke-width="1.3"/><text x="94" y="290.5" text-anchor="end" font-family="JetBrains Mono, monospace" font-size="10.5" font-weight="600" fill="#0f172a">天井懐</text>
+    <line x1="135" y1="74" x2="97" y2="74" stroke="#64748b" stroke-width="0.75"/><line x1="135" y1="152" x2="97" y2="152" stroke="#64748b" stroke-width="0.75"/><line x1="102" y1="70" x2="102" y2="156" stroke="#334155" stroke-width="0.9"/><line x1="99" y1="77" x2="105" y2="71" stroke="#0f172a" stroke-width="1.3"/><line x1="99" y1="155" x2="105" y2="149" stroke="#0f172a" stroke-width="1.3"/><text x="94" y="116.5" text-anchor="end" font-family="JetBrains Mono, monospace" font-size="10.5" font-weight="600" fill="#0f172a">RC 150</text>
+    <line x1="330" y1="410" x2="330" y2="479" stroke="#64748b" stroke-width="0.75"/><line x1="450" y1="410" x2="450" y2="479" stroke="#64748b" stroke-width="0.75"/><line x1="326" y1="474" x2="454" y2="474" stroke="#334155" stroke-width="0.9"/><line x1="327" y1="477" x2="333" y2="471" stroke="#0f172a" stroke-width="1.3"/><line x1="447" y1="477" x2="453" y2="471" stroke="#0f172a" stroke-width="1.3"/><text x="390" y="468" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="10.5" font-weight="600" fill="#0f172a">野縁 @300</text>
+
+    <!-- Top Callouts -->
+    
+      <circle cx="255" cy="142" r="2.6" fill="#0f172a"/>
+      <polyline points="255,142 300,186" fill="none" stroke="#334155" stroke-width="0.9"/>
+      <line x1="300" y1="186" x2="314" y2="186" stroke="#334155" stroke-width="0.9"/>
+      <text x="318" y="189.5" text-anchor="start" font-family="Noto Sans JP, sans-serif" font-size="10.5" font-weight="600" fill="#0f172a">埋込インサート ＋ 全ねじ吊りボルト W3/8(φ9)</text>
+    
+    
+      <circle cx="490" cy="250" r="2.6" fill="#0f172a"/>
+      <polyline points="490,250 540,224" fill="none" stroke="#334155" stroke-width="0.9"/>
+      <line x1="540" y1="224" x2="554" y2="224" stroke="#334155" stroke-width="0.9"/>
+      <text x="558" y="227.5" text-anchor="start" font-family="Noto Sans JP, sans-serif" font-size="10.5" font-weight="600" fill="#0f172a">斜め振れ止めブレース（耐震補強）</text>
+    
+    
+      <circle cx="615" cy="336" r="2.6" fill="#0f172a"/>
+      <polyline points="615,336 650,290" fill="none" stroke="#334155" stroke-width="0.9"/>
+      <line x1="650" y1="290" x2="664" y2="290" stroke="#334155" stroke-width="0.9"/>
+      <text x="668" y="293.5" text-anchor="start" font-family="Noto Sans JP, sans-serif" font-size="10.5" font-weight="600" fill="#0f172a">ダブルナット ＋ ハンガー</text>
+    
+    
+      <circle cx="715" cy="360" r="2.6" fill="#0f172a"/>
+      <polyline points="715,360 748,326" fill="none" stroke="#334155" stroke-width="0.9"/>
+      <line x1="748" y1="326" x2="762" y2="326" stroke="#334155" stroke-width="0.9"/>
+      <text x="766" y="329.5" text-anchor="start" font-family="Noto Sans JP, sans-serif" font-size="10.5" font-weight="600" fill="#0f172a">野縁受け C-38×12×1.6</text>
+    
+    
+        
+      <circle cx="330" cy="394" r="2.6" fill="#0f172a"/>
+      <polyline points="330,394 175,495" fill="none" stroke="#334155" stroke-width="0.9"/>
+      <line x1="175" y1="495" x2="189" y2="495" stroke="#334155" stroke-width="0.9"/>
+      <text x="193" y="498.5" text-anchor="start" font-family="Noto Sans JP, sans-serif" font-size="10.5" font-weight="600" fill="#0f172a">シングル野縁 25×19 @300 ＋ 野縁クリップ</text>
+    
+        
+      <circle cx="450" cy="423" r="2.6" fill="#0f172a"/>
+      <polyline points="450,423 470,520" fill="none" stroke="#334155" stroke-width="0.9"/>
+      <line x1="470" y1="520" x2="484" y2="520" stroke="#334155" stroke-width="0.9"/>
+      <text x="488" y="523.5" text-anchor="start" font-family="Noto Sans JP, sans-serif" font-size="10.5" font-weight="600" fill="#0f172a">ダブル野縁 50×19 ＋ 突付けパテ・ジョイントテープ</text>
+    
+        
+      <circle cx="635" cy="418" r="2.6" fill="#0f172a"/>
+      <polyline points="635,418 520,558" fill="none" stroke="#334155" stroke-width="0.9"/>
+      <line x1="520" y1="558" x2="534" y2="558" stroke="#334155" stroke-width="0.9"/>
+      <text x="538" y="561.5" text-anchor="start" font-family="Noto Sans JP, sans-serif" font-size="10.5" font-weight="600" fill="#0f172a">石膏ボード GB-R t=9.5（ビス留め）</text>
+    
+      
+  </svg>

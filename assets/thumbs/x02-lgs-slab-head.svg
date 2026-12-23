@@ -1,0 +1,92 @@
+
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1120 820" style="width:100%;height:100%;background:#ffffff;font-family:'Hiragino Kaku Gothic ProN','Yu Gothic',sans-serif;">
+    <defs>
+      <pattern id="rcHatchX02" width="48" height="48" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="48" height="48" fill="#c0c0c0"/><line x1="0" y1="0" x2="0" y2="48" stroke="#000000" stroke-width="0.9"/><line x1="4" y1="0" x2="4" y2="48" stroke="#000000" stroke-width="0.9"/><line x1="8" y1="0" x2="8" y2="48" stroke="#000000" stroke-width="0.9"/></pattern>
+      <pattern id="fpHatchX02" width="12" height="12" patternUnits="userSpaceOnUse"><rect width="12" height="12" fill="#8a8a8a"/><path d="M0,0 L12,12 M12,0 L0,12" stroke="#000000" stroke-width="0.9"/></pattern>
+    </defs>
+    <rect x="16" y="16" width="1088" height="788" fill="#ffffff" stroke="#0f172a" stroke-width="1.5"/>
+    <text x="36" y="45" font-size="16" font-weight="800" fill="#0f172a">X-02 内装LGS スラブトゥスラブ上端定着 縦断面詳細図（S=1/10）</text>
+    <text x="36" y="64" font-size="11.5" fill="#475569">③ 大梁偏心 × ① 下フランジ無溶接クランプ（はね出し）</text>
+
+    <!-- QL Deck Composite RC Slab t=150 (Y=0..+150) -->
+    <rect x="218.4" y="207" width="462" height="63" fill="url(#rcHatchX02)" stroke="#0f172a" stroke-width="1.8"/>
+    <line x1="218.4" y1="270" x2="680.4" y2="270" stroke="#0f172a" stroke-width="2.4"/>
+
+    
+    <!-- H-700×300 Steel Beam + Contour Spray Fireproofing t=45 (Black X-cross on #8a8a8a!) -->
+    <rect x="338.1" y="270" width="163.79999999999995" height="312.9" fill="url(#fpHatchX02)" stroke="#0f172a" stroke-width="1.1"/>
+    <rect x="357" y="270" width="126" height="10" fill="#334155" stroke="#0f172a" stroke-width="1.2"/>
+    <rect x="357" y="555.6" width="126" height="10" fill="#334155" stroke="#0f172a" stroke-width="1.2"/>
+    <rect x="416.6" y="274.2" width="16" height="281.40000000000003" fill="#334155" stroke="#0f172a" stroke-width="1.2"/>
+  
+    
+        <rect x="350.7" y="557.7" width="138.60000000000002" height="12" fill="#f97316" stroke="#0f172a" stroke-width="1.3"/>
+        <rect x="357" y="582.9" width="247.79999999999995" height="18.899999999999977" fill="#f97316" stroke="#0f172a" stroke-width="1.5"/>
+        <rect x="560.7" y="593.4" width="37.799999999999955" height="10" fill="#16a34a" stroke="#0f172a" stroke-width="1.2"/>
+      
+
+    <!-- LGS-65 Partition Wall (Deep Upper Runner U-65×50 + Stud + GW Insulation + PB-12.5×2) -->
+    <rect x="566" y="601.8" width="27.299999999999955" height="193.20000000000005" fill="url(#fpHatchX02)" stroke="#0f172a" stroke-width="1.4"/>
+    <polyline points="566,622.8 566,601.8 593.3,601.8 593.3,622.8" fill="none" stroke="#0284c7" stroke-width="2.8"/>
+    <!-- PB-12.5×2 Both Sides (10mm slip gap at head) -->
+    <rect x="555.5" y="606" width="10.5" height="189" fill="#fef08a" stroke="#0f172a" stroke-width="1.2"/>
+    <rect x="593.3" y="606" width="10.5" height="189" fill="#fef08a" stroke="#0f172a" stroke-width="1.2"/>
+
+    <!-- Dimensions -->
+    
+      <line x1="218.4" y1="207" x2="135" y2="207" stroke="#475569" stroke-width="0.7"/>
+      <line x1="218.4" y1="270" x2="135" y2="270" stroke="#475569" stroke-width="0.7"/>
+      <line x1="140" y1="203" x2="140" y2="274" stroke="#0f172a" stroke-width="0.9"/>
+      <circle cx="140" cy="207" r="2.2" fill="#0f172a"/>
+      <circle cx="140" cy="270" r="2.2" fill="#0f172a"/>
+      <text x="133" y="242.5" text-anchor="end" font-size="10.5" font-weight="600" fill="#0f172a">RCスラブ 150</text>
+    
+    
+      <line x1="357" y1="270" x2="135" y2="270" stroke="#475569" stroke-width="0.7"/>
+      <line x1="357" y1="564" x2="135" y2="564" stroke="#475569" stroke-width="0.7"/>
+      <line x1="140" y1="266" x2="140" y2="568" stroke="#0f172a" stroke-width="0.9"/>
+      <circle cx="140" cy="270" r="2.2" fill="#0f172a"/>
+      <circle cx="140" cy="564" r="2.2" fill="#0f172a"/>
+      <text x="133" y="421" text-anchor="end" font-size="10.5" font-weight="600" fill="#0f172a">H-700</text>
+    
+    
+      <line x1="420" y1="564" x2="420" y2="626.2" stroke="#475569" stroke-width="0.7"/>
+      <line x1="579.6" y1="601.8" x2="579.6" y2="626.2" stroke="#475569" stroke-width="0.7"/>
+      <line x1="416" y1="631.2" x2="583.6" y2="631.2" stroke="#0f172a" stroke-width="0.9"/>
+      <circle cx="420" cy="631.2" r="2.2" fill="#0f172a"/>
+      <circle cx="579.6" cy="631.2" r="2.2" fill="#0f172a"/>
+      <text x="499.8" y="626.2" text-anchor="middle" font-size="10.5" font-weight="600" fill="#0f172a">偏心 380</text>
+    
+    
+      <line x1="555.5" y1="795" x2="555.5" y2="804.7" stroke="#475569" stroke-width="0.7"/>
+      <line x1="603.8" y1="795" x2="603.8" y2="804.7" stroke="#475569" stroke-width="0.7"/>
+      <line x1="551.5" y1="809.7" x2="607.8" y2="809.7" stroke="#0f172a" stroke-width="0.9"/>
+      <circle cx="555.5" cy="809.7" r="2.2" fill="#0f172a"/>
+      <circle cx="603.8" cy="809.7" r="2.2" fill="#0f172a"/>
+      <text x="579.6" y="804.7" text-anchor="middle" font-size="10.5" font-weight="600" fill="#0f172a">壁厚 115 (LGS65+PB×2)</text>
+    
+
+    <!-- Callouts -->
+    
+      <circle cx="579.6" cy="595.5" r="2.4" fill="#0f172a"/>
+      <polyline points="579.6,595.5 655.2,551.4 700,551.4" fill="none" stroke="#334155" stroke-width="1"/>
+      <text x="705" y="548.4" text-anchor="start" font-size="11" font-weight="700" fill="#0f172a">下フランジ無溶接クランプ（C-75はね出し）</text>
+      <text x="705" y="562.4" text-anchor="start" font-size="9.5" fill="#475569">溶接・ハンチ不要・耐火被覆前に下フランジ挟み込み固定</text>
+    
+    
+      <circle cx="470.4" cy="417" r="2.4" fill="#0f172a"/>
+      <polyline points="470.4,417 567,375 700,375" fill="none" stroke="#334155" stroke-width="1"/>
+      <text x="705" y="372" text-anchor="start" font-size="11" font-weight="700" fill="#0f172a">鉄骨大梁 H-700×300 ＋ 耐火被覆 t=45</text>
+      <text x="705" y="386" text-anchor="start" font-size="9.5" fill="#475569">H形形状追従吹付（共通Xクロス凡例）</text>
+    
+    
+      <circle cx="598.5" cy="694.2" r="2.4" fill="#0f172a"/>
+      <polyline points="598.5,694.2 663.6,694.2 700,694.2" fill="none" stroke="#334155" stroke-width="1"/>
+      <text x="705" y="691.2" text-anchor="start" font-size="11" font-weight="700" fill="#0f172a">LGS-65 深溝ランナー＋GW充填＋PB12.5×2</text>
+      <text x="705" y="705.2" text-anchor="start" font-size="9.5" fill="#475569">上端クリアランス10mm（層間変位追従・耐火シール）</text>
+    
+
+    <rect x="760" y="734" width="328" height="56" fill="#f8fafc" stroke="#0f172a" stroke-width="1"/>
+    <text x="774" y="756" font-size="11.5" font-weight="800" fill="#0f172a">LOD 400 LAB ｜ X-02 LGSスラブ上端定着</text>
+    <text x="774" y="776" font-size="10" fill="#475569">尺度：S=1/10　単位：mm　先行ピース3工法対応</text>
+  </svg>

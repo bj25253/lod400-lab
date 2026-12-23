@@ -3,18 +3,194 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-  <title>LOD 400 LAB — Web3D 建築施工納まり・PBRインタラクティブ教材</title>
+  <title>建築納まり3D図鑑 — 3Dモデルと断面図で学ぶ建築施工ディテール</title>
+  <meta name="description" content="日本の建築設計者・施工管理者・BIM技術者・建築学生のための独立・無料・非営利の建築施工納まり3D＆2D断面図アーカイブ。" />
+  <script>
+    // Legacy v49/v50 deep-link compatibility:
+    // Auto-forward /?node=...&spec=...&view=...&capture=... to ./viewer.html preserving all parameters.
+    (function () {
+      var qs = window.location.search;
+      if (!qs) return;
+      var p = new URLSearchParams(qs);
+      if (p.has('node') || p.has('spec') || p.has('view') || p.has('capture')) {
+        window.location.replace('./viewer.html' + qs + window.location.hash);
+      }
+    })();
+  </script>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&family=Noto+Sans+JP:wght@400;500;700&display=swap" rel="stylesheet" />
-  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
-  <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&family=Noto+Sans+JP:wght@400;500;600;700&display=swap" rel="stylesheet" />
   <link rel="icon" href="data:," />
-  <link rel="stylesheet" href="./css/style.css" />
-  <script type="module" src="./js/viewer-shell.js"></script>
+  <link rel="stylesheet" href="./css/public.css" />
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js" defer></script>
+  <script type="module" src="./js/public-home.js"></script>
 </head>
-<body data-viewer-mode="public" data-viewer-autoboot="true" data-mobile-tab="controls" class="min-h-screen flex flex-col bg-[#090d14] text-slate-100 select-none">
-  <div id="viewer-app-root" class="min-h-screen flex flex-col"></div>
+<body class="public-page" data-public-page="home">
+
+  <!-- Top Navigation -->
+  <header class="pub-header">
+    <div class="arch-container pub-header-inner">
+      <a href="./index.html" class="pub-brand">
+        <span class="pub-brand-mark" aria-hidden="true">3D</span>
+        <span data-brand-name>建築納まり3D図鑑</span>
+      </a>
+      <nav class="pub-nav" aria-label="メインナビゲーション">
+        <a href="./catalog.html" data-open-catalog>納まり一覧</a>
+        <a href="#updates">更新情報</a>
+        <a href="#about">このサイトについて</a>
+      </nav>
+      <button id="pub-menu-btn" type="button" class="pub-menu-btn" aria-label="メニューを開く" aria-expanded="false">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
+      </button>
+    </div>
+    <nav id="pub-mobile-nav" class="pub-mobile-nav" aria-label="モバイルナビゲーション">
+      <a href="./catalog.html" data-open-catalog>納まり一覧</a>
+      <a href="#updates">更新情報</a>
+      <a href="#about">このサイトについて</a>
+    </nav>
+  </header>
+
+  <main>
+    <!-- Hero Section -->
+    <section class="pub-hero">
+      <div class="arch-container pub-hero-grid">
+        <div>
+          <div class="pub-eyebrow">ARCHITECTURAL DETAIL 3D ATLAS</div>
+          <h1 class="pub-hero-title">
+            建築の納まりを、<br />もっと立体的に。
+          </h1>
+          <p class="pub-hero-lead">3Dモデルと断面図で学ぶ建築施工ディテール。</p>
+          <p class="pub-hero-desc">
+            設計者・施工管理者・BIM担当者・建築学生のために、日本の建築施工納まりを3Dモデルと2D断面図で整理した独立・無料・非営利の技術図鑑です。
+          </p>
+          <div class="pub-hero-actions">
+            <a href="./catalog.html" data-open-catalog class="pub-btn pub-btn-primary">納まりを探す</a>
+            <a id="hero-cta-3d" href="./viewer.html?node=s01-diaphragm" class="pub-btn pub-btn-secondary">3Dモデルを見る</a>
+          </div>
+          <div class="pub-hero-stats" aria-label="収録データ概要">
+            <div class="pub-stat-item">
+              <span id="stat-nodes" class="pub-stat-num">--</span>
+              <span class="pub-stat-label">公開納まり数</span>
+            </div>
+            <div class="pub-stat-item">
+              <span id="stat-specs" class="pub-stat-num">--</span>
+              <span class="pub-stat-label">収録仕様パターン</span>
+            </div>
+            <div class="pub-stat-item">
+              <span id="stat-groups" class="pub-stat-num">4</span>
+              <span class="pub-stat-label">専門分野（S / E / I / X）</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Single Live 3D Hero Stage (with automatic 2D CAD SVG fallback) -->
+        <div class="hero-stage-card">
+          <div class="hero-stage-bar">
+            <div id="hero-stage-tabs" class="hero-stage-tabs" role="tablist" aria-label="注目モデル切替"></div>
+            <span class="arch-mono" style="font-size:11px;color:#64748b">LIVE 3D</span>
+          </div>
+          <div id="hero-stage-viewport" class="hero-stage-viewport">
+            <canvas aria-label="建築納まり3Dプレビュー"></canvas>
+            <div id="hero-stage-fallback" class="hero-stage-fallback">
+              <img src="./assets/thumbs/s01-diaphragm.svg" alt="建築納まり2D断面図" />
+            </div>
+            <div id="hero-stage-hint" class="hero-stage-hint">ドラッグで360°回転プレビュー</div>
+          </div>
+          <div class="hero-stage-foot">
+            <div class="hero-stage-meta">
+              <span id="hero-stage-code" class="arch-code-chip" style="color:#0369a1;background:#f0f9ff;border-color:#bae6fd">S-01</span>
+              <span id="hero-stage-name" class="hero-stage-name">鉄骨柱梁接合部（通しダイアフラム）</span>
+            </div>
+            <a id="hero-stage-open" href="./viewer.html?node=s01-diaphragm" class="hero-stage-open">ビューアで詳細を見る →</a>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Search & 4 Discipline Categories -->
+    <section class="pub-section">
+      <div class="arch-container">
+        <div class="pub-section-head">
+          <div>
+            <div class="pub-section-kicker">SEARCH &amp; DISCIPLINES</div>
+            <h2 class="pub-section-title">納まりを探す</h2>
+          </div>
+          <a href="./catalog.html" data-open-catalog class="pub-section-link">すべての納まりを見る →</a>
+        </div>
+
+        <div class="pub-search-box">
+          <form id="home-search-form" class="pub-search-form" role="search">
+            <div class="pub-search-input-wrap">
+              <input id="home-search-input" type="search" class="pub-search-input" placeholder="キーワード・部材名・納まり番号から検索" autocomplete="off" aria-label="納まり検索" />
+              <button id="home-search-clear" type="button" class="pub-search-clear" aria-label="検索語をクリア">×</button>
+            </div>
+            <button type="submit" class="pub-btn pub-btn-primary">検索</button>
+          </form>
+          <div id="home-search-pop" class="pub-search-results-pop" role="listbox" aria-label="検索候補"></div>
+        </div>
+
+        <div id="home-category-grid" class="pub-cat-grid"></div>
+      </div>
+    </section>
+
+    <!-- Representative Architectural Details -->
+    <section class="pub-section pub-section-white">
+      <div class="arch-container">
+        <div class="pub-section-head">
+          <div>
+            <div class="pub-section-kicker">REPRESENTATIVE DETAILS</div>
+            <h2 class="pub-section-title">代表的な納まり</h2>
+          </div>
+          <a href="./catalog.html" data-open-catalog class="pub-section-link">すべての納まりを見る →</a>
+        </div>
+        <div id="home-representative-grid" class="arch-card-grid arch-card-grid-4"></div>
+        <div style="margin-top:28px;text-align:center">
+          <a href="./catalog.html" data-open-catalog class="pub-btn pub-btn-secondary">すべての納まりを見る</a>
+        </div>
+      </div>
+    </section>
+
+    <!-- Updates / Changelog -->
+    <section id="updates" class="pub-section">
+      <div class="arch-container">
+        <div class="pub-section-head">
+          <div>
+            <div class="pub-section-kicker">UPDATES</div>
+            <h2 class="pub-section-title">更新情報</h2>
+          </div>
+        </div>
+        <div id="pub-updates-list" class="pub-updates-list"></div>
+      </div>
+    </section>
+
+    <!-- About This Site -->
+    <section id="about" class="pub-section pub-section-white">
+      <div class="arch-container">
+        <div class="pub-section-head">
+          <div>
+            <div class="pub-section-kicker">ABOUT</div>
+            <h2 class="pub-section-title">このサイトについて</h2>
+          </div>
+        </div>
+        <div id="pub-about-grid" class="pub-about-grid"></div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="pub-footer">
+    <div class="arch-container pub-footer-inner">
+      <div>
+        <strong data-brand-name style="color:#0f172a">建築納まり3D図鑑</strong>
+        <p id="pub-footer-disclaimer" style="margin:6px 0 0;max-width:680px"></p>
+      </div>
+      <div class="pub-footer-links">
+        <a href="./index.html">ホーム</a>
+        <a href="./catalog.html" data-open-catalog>納まり一覧</a>
+        <a href="#updates">更新情報</a>
+        <a href="#about">このサイトについて</a>
+      </div>
+    </div>
+  </footer>
+
 </body>
 </html>
