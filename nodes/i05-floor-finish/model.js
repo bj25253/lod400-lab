@@ -559,3 +559,245 @@ export function buildModel({ model, spec, createSmartMaterial, registerPart, cli
 
   return new THREE.Group();
 }
+
+export function build2DSection({ model, spec }) {
+  const mode = spec.mode || 'tile';
+  const dropMm = spec.slabDropMm || 0;
+
+  // Vertical scale: 1mm = 2.0px so even thin layers (2mm vinyl, 5mm adhesive) read crisply
+  const k = 2.1;
+  const xL = 175;
+  const xR = 645;
+  const yFL = 185; // Fixed FL±0 datum
+  const ySL = yFL + dropMm * k;
+  const rcH = 150 * 1.45; // Compacted RC slab visual height representing t=150
+  const yRCBot = ySL + rcH;
+
+  function dimV(x, y1, y2, text, ex1, ex2, side = 'right') {
+    const mid = (y1 + y2) / 2;
+    let s = '';
+    const extDir = side === 'left' ? -5 : 5;
+    if (ex1 !== undefined) s += `<line x1="${ex1}" y1="${y1}" x2="${x + extDir}" y2="${y1}" stroke="#64748b" stroke-width="0.75"/>`;
+    if (ex2 !== undefined) s += `<line x1="${ex2}" y1="${y2}" x2="${x + extDir}" y2="${y2}" stroke="#64748b" stroke-width="0.75"/>`;
+    s += `<line x1="${x}" y1="${y1 - 3}" x2="${x}" y2="${y2 + 3}" stroke="#334155" stroke-width="0.9"/>`;
+    s += `<line x1="${x - 3}" y1="${y1 + 3}" x2="${x + 3}" y2="${y1 - 3}" stroke="#0f172a" stroke-width="1.3"/>`;
+    s += `<line x1="${x - 3}" y1="${y2 + 3}" x2="${x + 3}" y2="${y2 - 3}" stroke="#0f172a" stroke-width="1.3"/>`;
+    const tx = side === 'left' ? x - 8 : x + 8;
+    const anchor = side === 'left' ? 'end' : 'start';
+    s += `<text x="${tx}" y="${mid + 3.5}" text-anchor="${anchor}" font-family="JetBrains Mono, monospace" font-size="10.5" font-weight="600" fill="#0f172a">${text}</text>`;
+    return s;
+  }
+
+  function flMark(x, y, label, align = 'right') {
+    const dir = align === 'right' ? 1 : -1;
+    return `
+      <polygon points="${x},${y} ${x - 6},${y - 11} ${x + 6},${y - 11}" fill="#0f172a"/>
+      <line x1="${x}" y1="${y - 11}" x2="${x + dir * 74}" y2="${y - 11}" stroke="#0f172a" stroke-width="1"/>
+      <text x="${x + dir * 10}" y="${y - 15}" text-anchor="${align === 'right' ? 'start' : 'end'}" font-family="JetBrains Mono, monospace" font-size="10.5" font-weight="700" fill="#0f172a">${label}</text>
+    `;
+  }
+
+  function callout(x1, y1, x2, y2, text, align = 'start') {
+    return `
+      <circle cx="${x1}" cy="${y1}" r="2.6" fill="#0f172a"/>
+      <polyline points="${x1},${y1} ${x2},${y2}" fill="none" stroke="#334155" stroke-width="0.9"/>
+      <line x1="${x2}" y1="${y2}" x2="${align === 'start' ? x2 + 14 : x2 - 14}" y2="${y2}" stroke="#334155" stroke-width="0.9"/>
+      <text x="${align === 'start' ? x2 + 18 : x2 - 18}" y="${y2 + 3.5}" text-anchor="${align}" font-family="Noto Sans JP, sans-serif" font-size="10.5" font-weight="600" fill="#0f172a">${text}</text>
+    `;
+  }
+
+  // Build finish layers & callouts per mode
+  let layersSvg = '';
+  let dimsSvg = '';
+  let calloutsSvg = '';
+  // Permanent RC rule: exposed concrete top = solid; internal boundary touching fukashi concrete = dashed
+  const rcTopStroke = mode === 'fukashi' ? 'stroke="#334155" stroke-width="1.5" stroke-dasharray="6,4"' : 'stroke="#0f172a" stroke-width="2.1"';
+
+  if (mode === 'kanagote') {
+    layersSvg = `
+      <line x1="${xL}" y1="${yFL}" x2="${xR}" y2="${yFL}" stroke="#0f172a" stroke-width="2.6"/>
+      <line x1="${xL}" y1="${yFL + 4}" x2="${xR}" y2="${yFL + 4}" stroke="#38bdf8" stroke-width="1.2" stroke-dasharray="4,3"/>
+    `;
+    dimsSvg = dimV(xR + 40, ySL, yRCBot, 'RCスラブ 150', xR, xR, 'right');
+    calloutsSvg = `
+      ${callout(330, yFL, 330, 118, '金鏝押さえ 2回掛け（SL = FL 直押さえ仕上げ）', 'start')}
+      ${callout(490, yFL + 4, 520, 148, '表面強化材・防塵シーラー（オプション）', 'start')}
+    `;
+  } else if (mode === 'tile') {
+    const hTile = 10 * k;
+    const hAdh = 5 * k;
+    const hMortar = 25 * k;
+    const yTileBot = yFL + hTile;
+    const yAdhBot = yTileBot + hAdh;
+    // Mortar bed
+    layersSvg += `<rect x="${xL}" y="${yAdhBot}" width="${xR - xL}" height="${hMortar}" fill="url(#mortar-i05)" stroke="#475569" stroke-width="1"/>`;
+    // Adhesive comb layer
+    layersSvg += `<rect x="${xL}" y="${yTileBot}" width="${xR - xL}" height="${hAdh}" fill="#cbd5e1" stroke="#334155" stroke-width="0.9"/>`;
+    // Tiles (300mm modules with 4mm joints)
+    const tileW = 112;
+    const jointW = 5;
+    for (let x = xL + 4; x < xR - 10; x += tileW + jointW) {
+      const w = Math.min(tileW, xR - x - 4);
+      layersSvg += `<rect x="${x}" y="${yFL}" width="${w}" height="${hTile}" fill="#e2e8f0" stroke="#0f172a" stroke-width="1.4"/>`;
+      if (x + w + jointW < xR) {
+        layersSvg += `<rect x="${x + w}" y="${yFL + 1.5}" width="${jointW}" height="${hTile - 1.5}" fill="#94a3b8"/>`;
+      }
+    }
+    dimsSvg = `
+      ${dimV(xR + 30, yFL, yTileBot, 'タイル 10', xR, xR, 'right')}
+      ${dimV(xR + 30, yTileBot, yAdhBot, '圧着 5', xR, xR, 'right')}
+      ${dimV(xR + 30, yAdhBot, ySL, 'バサ 25', xR, xR, 'right')}
+      ${dimV(xR + 125, yFL, ySL, '計 40', xR + 90, xR + 90, 'right')}
+      ${dimV(xR + 125, ySL, yRCBot, 'RC 150', xR + 90, xR + 90, 'right')}
+    `;
+    calloutsSvg = `
+      ${callout(290, yFL + hTile / 2, 290, 108, '磁器質床タイル 300×300×t=10 ＋ 目地セメント(3〜5mm)', 'start')}
+      ${callout(380, yTileBot + hAdh / 2, 415, 138, 'くし目ゴテ圧着モルタル t=5', 'start')}
+      ${callout(450, yAdhBot + hMortar / 2, 495, 164, 'バサモルタル t=25（1:3 勾配調整）', 'start')}
+    `;
+  } else if (mode === 'fukashi') {
+    const hFuk = 60 * k;
+    const yMesh = yFL + hFuk * 0.48;
+    // Fukashi concrete with lighter top-right to bottom-left gray diagonal hatch (matching S06 rule)
+    layersSvg += `<rect x="${xL}" y="${yFL}" width="${xR - xL}" height="${hFuk}" fill="url(#fukashi-i05)"/>`;
+    layersSvg += `<line x1="${xL}" y1="${yFL}" x2="${xR}" y2="${yFL}" stroke="#0f172a" stroke-width="2.2"/>`;
+    // Wire mesh φ3.2-100x100
+    layersSvg += `<line x1="${xL + 8}" y1="${yMesh}" x2="${xR - 8}" y2="${yMesh}" stroke="#dc2626" stroke-width="1.3"/>`;
+    for (let x = xL + 28; x < xR - 12; x += 48) {
+      layersSvg += `<circle cx="${x}" cy="${yMesh}" r="2.6" fill="#dc2626"/>`;
+    }
+    // Primer / bonding line at RC interface
+    layersSvg += `<line x1="${xL}" y1="${ySL - 2.5}" x2="${xR}" y2="${ySL - 2.5}" stroke="#2563eb" stroke-width="1.2" stroke-dasharray="3,2"/>`;
+    dimsSvg = `
+      ${dimV(xR + 36, yFL, ySL, 'ふかし 60', xR, xR, 'right')}
+      ${dimV(xR + 36, ySL, yRCBot, 'RCスラブ 150', xR, xR, 'right')}
+    `;
+    calloutsSvg = `
+      ${callout(290, yFL, 290, 106, '天端金鏝押さえ仕上げ（伸縮目地 @3m以内）', 'start')}
+      ${callout(364, yMesh, 395, 134, '溶接金網 φ3.2-100×100（ひび割れ防止）', 'start')}
+      ${callout(470, ySL - 2.5, 505, 162, '躯体界面プライマー（構造境界＝破線表示）', 'start')}
+    `;
+  } else if (mode === 'vinyl') {
+    const hSheet = Math.max(5.5, 2.0 * k);
+    const hSL = 8.0 * k;
+    const ySheetBot = yFL + hSheet;
+    // SL self-leveling compound
+    layersSvg += `<rect x="${xL}" y="${ySheetBot}" width="${xR - xL}" height="${ySL - ySheetBot}" fill="url(#sl-i05)" stroke="#64748b" stroke-width="0.9"/>`;
+    // Vinyl sheet t=2.0
+    layersSvg += `<rect x="${xL}" y="${yFL}" width="${xR - xL}" height="${hSheet}" fill="#bae6fd" stroke="#0369a1" stroke-width="1.3"/>`;
+    // Heat-welded seam rod
+    const xSeam = (xL + xR) / 2;
+    layersSvg += `<polygon points="${xSeam - 4},${yFL} ${xSeam + 4},${yFL} ${xSeam},${ySheetBot}" fill="#0284c7"/>`;
+    dimsSvg = `
+      ${dimV(xR + 30, yFL, ySL, '計 10 (シート2+SL8)', xR, xR, 'right')}
+      ${dimV(xR + 30, ySL, yRCBot, 'RCスラブ 150', xR, xR, 'right')}
+    `;
+    calloutsSvg = `
+      ${callout(xSeam, yFL + 2, xSeam + 20, 108, '長尺ビニル床シート t=2.0 ＋ 継目熱溶接棒', 'start')}
+      ${callout(310, ySheetBot, 340, 138, 'ウレタン／アクリル系接着剤（くし目塗布）', 'start')}
+      ${callout(460, ySheetBot + (ySL - ySheetBot) / 2, 495, 164, 'SL材（セルフレベリング材 t=8）', 'start')}
+    `;
+  } else if (mode === 'stone') {
+    const hStone = 25 * k;
+    const hNoro = 5 * k;
+    const hBasa = 35 * k;
+    const yStoneBot = yFL + hStone;
+    const yNoroBot = yStoneBot + hNoro;
+    // Basa mortar
+    layersSvg += `<rect x="${xL}" y="${yNoroBot}" width="${xR - xL}" height="${hBasa}" fill="url(#mortar-i05)" stroke="#475569" stroke-width="1"/>`;
+    // Cement paste (Noro)
+    layersSvg += `<rect x="${xL}" y="${yStoneBot}" width="${xR - xL}" height="${hNoro}" fill="#94a3b8" stroke="#334155" stroke-width="0.9"/>`;
+    // Granite slabs (400mm modules)
+    const stoneW = 148;
+    const jointW = 3.5;
+    for (let x = xL + 4; x < xR - 10; x += stoneW + jointW) {
+      const w = Math.min(stoneW, xR - x - 4);
+      layersSvg += `<rect x="${x}" y="${yFL}" width="${w}" height="${hStone}" fill="url(#stone-i05)" stroke="#0f172a" stroke-width="1.6"/>`;
+    }
+    dimsSvg = `
+      ${dimV(xR + 30, yFL, yStoneBot, '御影石 25', xR, xR, 'right')}
+      ${dimV(xR + 30, yStoneBot, yNoroBot, 'ノロ 5', xR, xR, 'right')}
+      ${dimV(xR + 30, yNoroBot, ySL, '敷モルタル 35', xR, xR, 'right')}
+      ${dimV(xR + 142, yFL, ySL, '計 65', xR + 108, xR + 108, 'right')}
+      ${dimV(xR + 142, ySL, yRCBot, 'RC 150', xR + 108, xR + 108, 'right')}
+    `;
+    calloutsSvg = `
+      ${callout(290, yFL + hStone / 2, 290, 106, '本磨き御影石 400×400×t=25 ＋ 突き付け目地(2〜3mm)', 'start')}
+      ${callout(390, yStoneBot + hNoro / 2, 420, 134, 'セメントペースト（ノロ t=5 裏面全面塗布）', 'start')}
+      ${callout(480, yNoroBot + hBasa / 2, 515, 162, '敷きモルタル（硬練りバサ t=35 低アルカリ）', 'start')}
+    `;
+  }
+
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 920 620" width="920" height="620" style="background:#ffffff; display:block;">
+    <defs>
+      <pattern id="rc-triple-i05" width="24" height="24" patternUnits="userSpaceOnUse" patternTransform="rotate(-45)">
+        <rect width="24" height="24" fill="#f1f5f9"/>
+        <line x1="0" y1="0" x2="0" y2="24" stroke="#64748b" stroke-width="0.85"/>
+        <line x1="3.2" y1="0" x2="3.2" y2="24" stroke="#64748b" stroke-width="0.65"/>
+        <line x1="6.4" y1="0" x2="6.4" y2="24" stroke="#64748b" stroke-width="0.85"/>
+      </pattern>
+      <!-- Lighter top-right to bottom-left gray diagonal hatch for fukashi concrete -->
+      <pattern id="fukashi-i05" width="12" height="12" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+        <rect width="12" height="12" fill="#f8fafc"/>
+        <line x1="0" y1="0" x2="0" y2="12" stroke="#94a3b8" stroke-width="0.75"/>
+      </pattern>
+      <pattern id="mortar-i05" width="14" height="14" patternUnits="userSpaceOnUse">
+        <rect width="14" height="14" fill="#f5f5f4"/>
+        <circle cx="3" cy="4" r="1" fill="#78716c"/>
+        <circle cx="10" cy="3" r="0.8" fill="#78716c"/>
+        <circle cx="7" cy="10" r="1.1" fill="#78716c"/>
+        <circle cx="12" cy="11" r="0.7" fill="#78716c"/>
+      </pattern>
+      <pattern id="sl-i05" width="10" height="10" patternUnits="userSpaceOnUse">
+        <rect width="10" height="10" fill="#e7e5e4"/>
+        <circle cx="2.5" cy="5" r="0.65" fill="#78716c"/>
+        <circle cx="7.5" cy="2.5" r="0.65" fill="#78716c"/>
+      </pattern>
+      <pattern id="stone-i05" width="18" height="18" patternUnits="userSpaceOnUse">
+        <rect width="18" height="18" fill="#d6d3d1"/>
+        <circle cx="4" cy="5" r="1.2" fill="#57534e" opacity="0.5"/>
+        <circle cx="12" cy="13" r="1.5" fill="#44403c" opacity="0.45"/>
+        <circle cx="14" cy="4" r="0.9" fill="#f5f5f4" opacity="0.8"/>
+      </pattern>
+    </defs>
+
+    <!-- Title Block -->
+    <text x="24" y="30" font-family="Noto Sans JP, sans-serif" font-size="14" font-weight="700" fill="#0f172a">I05 床仕上構成 断面詳細図（S=1:2相当）</text>
+    <text x="24" y="48" font-family="JetBrains Mono, monospace" font-size="10.5" fill="#475569">${spec.label} ｜ ${spec.desc}</text>
+    <rect x="690" y="16" width="206" height="36" rx="4" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1"/>
+    <text x="793" y="31" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="10" font-weight="700" fill="#0f172a">SL = FL ${dropMm === 0 ? '± 0' : '- ' + dropMm} mm</text>
+    <text x="793" y="45" text-anchor="middle" font-family="Noto Sans JP, sans-serif" font-size="9" fill="#475569">${mode === 'fukashi' ? '躯体ふかし界面：破線表示' : '躯体仕上境界面：実線表示'}</text>
+
+    <!-- FL Reference Line -->
+    <line x1="50" y1="${yFL}" x2="${xR + 175}" y2="${yFL}" stroke="#0284c7" stroke-width="0.9" stroke-dasharray="10,4,2,4"/>
+    ${flMark(105, yFL, 'FL±0', 'left')}
+
+    <!-- SL Reference Line (when dropped) -->
+    ${dropMm > 0 ? `
+      <line x1="50" y1="${ySL}" x2="${xL}" y2="${ySL}" stroke="#64748b" stroke-width="0.8" stroke-dasharray="5,3"/>
+      ${flMark(105, ySL, 'SL-' + dropMm, 'left')}
+    ` : ''}
+
+    <!-- RC Floor Slab -->
+    <rect x="${xL}" y="${ySL}" width="${xR - xL}" height="${rcH}" fill="url(#rc-triple-i05)"/>
+    <line x1="${xL}" y1="${ySL}" x2="${xR}" y2="${ySL}" ${rcTopStroke}/>
+    <line x1="${xL}" y1="${yRCBot}" x2="${xR}" y2="${yRCBot}" stroke="#0f172a" stroke-width="2"/>
+    <!-- Slab rebar schematic -->
+    <line x1="${xL + 10}" y1="${ySL + 32}" x2="${xR - 10}" y2="${ySL + 32}" stroke="#475569" stroke-width="1.2"/>
+    <line x1="${xL + 10}" y1="${yRCBot - 32}" x2="${xR - 10}" y2="${yRCBot - 32}" stroke="#475569" stroke-width="1.2"/>
+    ${[220, 310, 400, 490, 580].map(rx => `<circle cx="${rx}" cy="${ySL + 32}" r="2.8" fill="#475569"/><circle cx="${rx}" cy="${yRCBot - 32}" r="2.8" fill="#475569"/>`).join('')}
+
+    <!-- Finish Layers -->
+    ${layersSvg}
+
+    <!-- Left/Right Cut Edges -->
+    <line x1="${xL}" y1="${yFL - 8}" x2="${xL}" y2="${yRCBot + 8}" stroke="#64748b" stroke-width="1" stroke-dasharray="6,3"/>
+    <line x1="${xR}" y1="${yFL - 8}" x2="${xR}" y2="${yRCBot + 8}" stroke="#64748b" stroke-width="1" stroke-dasharray="6,3"/>
+
+    <!-- Dimensions & Callouts -->
+    ${dimsSvg}
+    ${calloutsSvg}
+
+    <text x="${(xL + xR) / 2}" y="${ySL + rcH * 0.54}" text-anchor="middle" font-family="Noto Sans JP, sans-serif" font-size="11.5" font-weight="700" fill="#334155">RC床スラブ t=150（45°三重線統一ハッチ）</text>
+  </svg>`;
+}

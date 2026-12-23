@@ -603,3 +603,216 @@ export function buildModel({ model, spec, createSmartMaterial, registerPart, cli
 
   return new THREE.Group();
 }
+
+export function build2DSection({ model, spec }) {
+  const mode = spec.mode || 'gypsum';
+
+  const xL = 135;
+  const xR = 765;
+  const ySlabTop = 74;
+  const ySlabBot = 152;
+  const yUkeTop = 342;
+  const yUkeBot = 384; // C-38x12x1.6 visual height
+  const yNobuchiBot = 408; // 19mm nobuchi below uke
+  const yBoardBot = mode === 'gypsum' ? 422 : (mode === 'system' ? 430 : 417);
+
+  function dimH(x1, x2, y, text, ey1, ey2) {
+    const mid = (x1 + x2) / 2;
+    let s = '';
+    if (ey1 !== undefined) s += `<line x1="${x1}" y1="${ey1}" x2="${x1}" y2="${y + 5}" stroke="#64748b" stroke-width="0.75"/>`;
+    if (ey2 !== undefined) s += `<line x1="${x2}" y1="${ey2}" x2="${x2}" y2="${y + 5}" stroke="#64748b" stroke-width="0.75"/>`;
+    s += `<line x1="${x1 - 4}" y1="${y}" x2="${x2 + 4}" y2="${y}" stroke="#334155" stroke-width="0.9"/>`;
+    s += `<line x1="${x1 - 3}" y1="${y + 3}" x2="${x1 + 3}" y2="${y - 3}" stroke="#0f172a" stroke-width="1.3"/>`;
+    s += `<line x1="${x2 - 3}" y1="${y + 3}" x2="${x2 + 3}" y2="${y - 3}" stroke="#0f172a" stroke-width="1.3"/>`;
+    s += `<text x="${mid}" y="${y - 6}" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="10.5" font-weight="600" fill="#0f172a">${text}</text>`;
+    return s;
+  }
+
+  function dimV(x, y1, y2, text, ex1, ex2, side = 'left') {
+    const mid = (y1 + y2) / 2;
+    let s = '';
+    const extDir = side === 'left' ? -5 : 5;
+    if (ex1 !== undefined) s += `<line x1="${ex1}" y1="${y1}" x2="${x + extDir}" y2="${y1}" stroke="#64748b" stroke-width="0.75"/>`;
+    if (ex2 !== undefined) s += `<line x1="${ex2}" y1="${y2}" x2="${x + extDir}" y2="${y2}" stroke="#64748b" stroke-width="0.75"/>`;
+    s += `<line x1="${x}" y1="${y1 - 4}" x2="${x}" y2="${y2 + 4}" stroke="#334155" stroke-width="0.9"/>`;
+    s += `<line x1="${x - 3}" y1="${y1 + 3}" x2="${x + 3}" y2="${y1 - 3}" stroke="#0f172a" stroke-width="1.3"/>`;
+    s += `<line x1="${x - 3}" y1="${y2 + 3}" x2="${x + 3}" y2="${y2 - 3}" stroke="#0f172a" stroke-width="1.3"/>`;
+    const tx = side === 'left' ? x - 8 : x + 8;
+    const anchor = side === 'left' ? 'end' : 'start';
+    s += `<text x="${tx}" y="${mid + 3.5}" text-anchor="${anchor}" font-family="JetBrains Mono, monospace" font-size="10.5" font-weight="600" fill="#0f172a">${text}</text>`;
+    return s;
+  }
+
+  function flMark(x, y, label, align = 'right') {
+    const dir = align === 'right' ? 1 : -1;
+    return `
+      <polygon points="${x},${y} ${x - 6},${y - 11} ${x + 6},${y - 11}" fill="#0f172a"/>
+      <line x1="${x}" y1="${y - 11}" x2="${x + dir * 72}" y2="${y - 11}" stroke="#0f172a" stroke-width="1"/>
+      <text x="${x + dir * 10}" y="${y - 15}" text-anchor="${align === 'right' ? 'start' : 'end'}" font-family="JetBrains Mono, monospace" font-size="10.5" font-weight="700" fill="#0f172a">${label}</text>
+    `;
+  }
+
+  function callout(x1, y1, x2, y2, text, align = 'start') {
+    return `
+      <circle cx="${x1}" cy="${y1}" r="2.6" fill="#0f172a"/>
+      <polyline points="${x1},${y1} ${x2},${y2}" fill="none" stroke="#334155" stroke-width="0.9"/>
+      <line x1="${x2}" y1="${y2}" x2="${align === 'start' ? x2 + 14 : x2 - 14}" y2="${y2}" stroke="#334155" stroke-width="0.9"/>
+      <text x="${align === 'start' ? x2 + 18 : x2 - 18}" y="${y2 + 3.5}" text-anchor="${align}" font-family="Noto Sans JP, sans-serif" font-size="10.5" font-weight="600" fill="#0f172a">${text}</text>
+    `;
+  }
+
+  // Hanger bolts at x=255 and x=615
+  const hangers = [255, 615];
+  let hangerSvg = '';
+  for (const hx of hangers) {
+    // Embedded insert in RC slab
+    hangerSvg += `<polygon points="${hx - 9},${ySlabBot} ${hx + 9},${ySlabBot} ${hx + 6},${ySlabBot - 22} ${hx - 6},${ySlabBot - 22}" fill="#64748b" stroke="#0f172a" stroke-width="1.2"/>`;
+    // Threaded rod W3/8
+    hangerSvg += `<line x1="${hx}" y1="${ySlabBot - 16}" x2="${hx}" y2="${yUkeBot + 8}" stroke="#1e293b" stroke-width="2.2"/>`;
+    // Thread ticks
+    for (let ty = ySlabBot + 14; ty < yUkeTop - 16; ty += 14) {
+      hangerSvg += `<line x1="${hx - 2.5}" y1="${ty}" x2="${hx + 2.5}" y2="${ty - 2}" stroke="#475569" stroke-width="0.7"/>`;
+    }
+    // Double nut + hanger J-hook around C-38x12x1.6
+    hangerSvg += `<rect x="${hx - 6}" y="${yUkeTop - 14}" width="12" height="5" fill="#94a3b8" stroke="#0f172a" stroke-width="1"/>`;
+    hangerSvg += `<rect x="${hx - 6}" y="${yUkeTop - 8}" width="12" height="5" fill="#94a3b8" stroke="#0f172a" stroke-width="1"/>`;
+    hangerSvg += `<path d="M ${hx - 10} ${yUkeTop - 3} L ${hx - 10} ${yUkeBot + 4} L ${hx + 10} ${yUkeBot + 4} L ${hx + 10} ${yUkeTop + 12}" fill="none" stroke="#0f172a" stroke-width="2"/>`;
+  }
+  // Diagonal seismic sway brace from right hanger to left uke
+  hangerSvg += `<line x1="${hangers[1] - 3}" y1="${ySlabBot + 18}" x2="${hangers[0] + 105}" y2="${yUkeTop + 4}" stroke="#475569" stroke-width="3.2"/>`;
+  hangerSvg += `<line x1="${hangers[1] - 3}" y1="${ySlabBot + 18}" x2="${hangers[0] + 105}" y2="${yUkeTop + 4}" stroke="#cbd5e1" stroke-width="1.2"/>`;
+
+  // Mode-specific ceiling runner & board assembly
+  let ceilingSvg = '';
+  let calloutsSvg = '';
+  let pitchDimSvg = '';
+
+  if (mode === 'gypsum' || mode === 'calcium') {
+    const isCalc = mode === 'calcium';
+    // Single nobuchi at x=210, 330, 570, 690; Double nobuchi at board joint x=450
+    const singles = [210, 330, 570, 690];
+    const xJoint = 450;
+    for (const sx of singles) {
+      ceilingSvg += `<rect x="${sx - 12}" y="${yUkeBot}" width="24" height="${yNobuchiBot - yUkeBot}" fill="#e2e8f0" stroke="#0f172a" stroke-width="1.5"/>`;
+      // Nobuchi clip
+      ceilingSvg += `<path d="M ${sx - 15} ${yUkeBot + 5} L ${sx - 15} ${yUkeTop + 14} L ${sx + 15} ${yUkeTop + 14} L ${sx + 15} ${yUkeBot + 5}" fill="none" stroke="#2563eb" stroke-width="1.2"/>`;
+    }
+    // Double nobuchi (50x19) at joint
+    ceilingSvg += `<rect x="${xJoint - 25}" y="${yUkeBot}" width="50" height="${yNobuchiBot - yUkeBot}" fill="#cbd5e1" stroke="#0f172a" stroke-width="1.6"/>`;
+    ceilingSvg += `<line x1="${xJoint}" y1="${yUkeBot}" x2="${xJoint}" y2="${yNobuchiBot}" stroke="#475569" stroke-width="1"/>`;
+    if (isCalc) {
+      // Black-painted soffit on double nobuchi behind 4mm reveal joint
+      ceilingSvg += `<rect x="${xJoint - 24}" y="${yNobuchiBot - 3}" width="48" height="3.5" fill="#0f172a"/>`;
+    }
+
+    const gapHalf = isCalc ? 4.5 : 0.8;
+    const boardFill = isCalc ? '#f1f5f9' : '#fef9c3';
+    // Left board
+    ceilingSvg += `<rect x="${xL + 20}" y="${yNobuchiBot}" width="${xJoint - gapHalf - (xL + 20)}" height="${yBoardBot - yNobuchiBot}" fill="${boardFill}" stroke="#0f172a" stroke-width="1.4"/>`;
+    // Right board
+    ceilingSvg += `<rect x="${xJoint + gapHalf}" y="${yNobuchiBot}" width="${(xR - 20) - (xJoint + gapHalf)}" height="${yBoardBot - yNobuchiBot}" fill="${boardFill}" stroke="#0f172a" stroke-width="1.4"/>`;
+    // Screws at double nobuchi
+    ceilingSvg += `<line x1="${xJoint - 14}" y1="${yBoardBot + 2}" x2="${xJoint - 14}" y2="${yNobuchiBot - 8}" stroke="#dc2626" stroke-width="1.3"/>`;
+    ceilingSvg += `<line x1="${xJoint + 14}" y1="${yBoardBot + 2}" x2="${xJoint + 14}" y2="${yNobuchiBot - 8}" stroke="#dc2626" stroke-width="1.3"/>`;
+
+    if (!isCalc) {
+      // Putty + joint tape at butt joint
+      ceilingSvg += `<rect x="${xJoint - 18}" y="${yBoardBot}" width="36" height="3" fill="#94a3b8"/>`;
+    }
+
+    pitchDimSvg = dimH(330, 450, yBoardBot + 52, '野縁 @300', yNobuchiBot + 2, yNobuchiBot + 2);
+    calloutsSvg = isCalc
+      ? `
+        ${callout(330, yUkeBot + 10, 175, 495, '防錆シングル野縁 25×19 @300', 'start')}
+        ${callout(xJoint, yNobuchiBot - 2, 470, 520, 'ダブル野縁 50×19（底面黒塗装）＋ 目透かし目地 4mm', 'start')}
+        ${callout(635, yBoardBot - 3, 520, 558, 'けい酸カルシウム板 t=6（耐火・耐湿・防錆ビス）', 'start')}
+      `
+      : `
+        ${callout(330, yUkeBot + 10, 175, 495, 'シングル野縁 25×19 @300 ＋ 野縁クリップ', 'start')}
+        ${callout(xJoint, yBoardBot + 1, 470, 520, 'ダブル野縁 50×19 ＋ 突付けパテ・ジョイントテープ', 'start')}
+        ${callout(635, yBoardBot - 4, 520, 558, '石膏ボード GB-R t=9.5（ビス留め）', 'start')}
+      `;
+  } else {
+    // System ceiling: T-bar @600 + Rockwool acoustic panel t=15 + anti-uplift clip
+    const tBars = [210, 450, 690];
+    const yTBot = yBoardBot;
+    const yTTop = yUkeBot + 2;
+    for (const tx of tBars) {
+      // T-bar hanging clip
+      ceilingSvg += `<rect x="${tx - 6}" y="${yUkeTop + 14}" width="12" height="${yUkeBot - yUkeTop - 10}" fill="#93c5fd" stroke="#1d4ed8" stroke-width="1"/>`;
+      // Inverted T-bar with head
+      ceilingSvg += `<rect x="${tx - 4.5}" y="${yTTop}" width="9" height="7" fill="#cbd5e1" stroke="#0f172a" stroke-width="1.2"/>`;
+      ceilingSvg += `<line x1="${tx}" y1="${yTTop + 7}" x2="${tx}" y2="${yTBot}" stroke="#0f172a" stroke-width="2.4"/>`;
+      ceilingSvg += `<line x1="${tx - 15}" y1="${yTBot}" x2="${tx + 15}" y2="${yTBot}" stroke="#0f172a" stroke-width="2.8"/>`;
+    }
+    // Rockwool acoustic boards seated on T-bar flanges
+    const spans = [[210, 450], [450, 690]];
+    for (const [x1, x2] of spans) {
+      ceilingSvg += `<rect x="${x1 + 5}" y="${yTBot - 22}" width="${x2 - x1 - 10}" height="20" fill="url(#rockwool-i07)" stroke="#334155" stroke-width="1.2"/>`;
+      // Anti-uplift clip on back
+      const cx = (x1 + x2) / 2;
+      ceilingSvg += `<path d="M ${x1 + 14} ${yTBot - 26} L ${x1 + 14} ${yTBot - 22} L ${x1 + 26} ${yTBot - 22}" fill="none" stroke="#dc2626" stroke-width="1.8"/>`;
+      ceilingSvg += `<path d="M ${x2 - 14} ${yTBot - 26} L ${x2 - 14} ${yTBot - 22} L ${x2 - 26} ${yTBot - 22}" fill="none" stroke="#dc2626" stroke-width="1.8"/>`;
+    }
+    pitchDimSvg = dimH(210, 450, yTBot + 52, 'グリッド Tバー @600', yTBot + 2, yTBot + 2);
+    calloutsSvg = `
+      ${callout(450, yTTop + 10, 470, 510, 'グリッドTバー（幅24mm・ヘッド付）＋ 吊りクリップ', 'start')}
+      ${callout(330, yTBot - 12, 165, 515, '岩綿吸音板 t=15（落とし込み）', 'start')}
+      ${callout(464, yTBot - 24, 520, 550, '裏面 浮き上がり防止クリップ（耐震対策）', 'start')}
+    `;
+  }
+
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 920 620" width="920" height="620" style="background:#ffffff; display:block;">
+    <defs>
+      <pattern id="rc-triple-i07" width="24" height="24" patternUnits="userSpaceOnUse" patternTransform="rotate(-45)">
+        <rect width="24" height="24" fill="#f1f5f9"/>
+        <line x1="0" y1="0" x2="0" y2="24" stroke="#64748b" stroke-width="0.85"/>
+        <line x1="3.2" y1="0" x2="3.2" y2="24" stroke="#64748b" stroke-width="0.65"/>
+        <line x1="6.4" y1="0" x2="6.4" y2="24" stroke="#64748b" stroke-width="0.85"/>
+      </pattern>
+      <pattern id="rockwool-i07" width="12" height="12" patternUnits="userSpaceOnUse">
+        <rect width="12" height="12" fill="#f8fafc"/>
+        <circle cx="3" cy="4" r="0.9" fill="#64748b"/>
+        <circle cx="9" cy="8" r="1.1" fill="#64748b"/>
+        <line x1="1" y1="10" x2="5" y2="9" stroke="#94a3b8" stroke-width="0.6"/>
+      </pattern>
+    </defs>
+
+    <!-- Title Block -->
+    <text x="24" y="30" font-family="Noto Sans JP, sans-serif" font-size="14" font-weight="700" fill="#0f172a">I07 天井下地・仕上 断面詳細図（S=1:5相当）</text>
+    <text x="24" y="48" font-family="JetBrains Mono, monospace" font-size="10.5" fill="#475569">${spec.label} ｜ ${spec.desc}</text>
+    <rect x="692" y="16" width="204" height="36" rx="4" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1"/>
+    <text x="794" y="31" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="9.5" font-weight="700" fill="#0f172a">JIS 19形 吊り天井標準詳細</text>
+    <text x="794" y="45" text-anchor="middle" font-family="Noto Sans JP, sans-serif" font-size="9" fill="#475569">全ねじW3/8 ＋ 斜め振れ止めブレース</text>
+
+    <!-- Upper RC Slab -->
+    <rect x="${xL}" y="${ySlabTop}" width="${xR - xL}" height="${ySlabBot - ySlabTop}" fill="url(#rc-triple-i07)"/>
+    <line x1="${xL}" y1="${ySlabBot}" x2="${xR}" y2="${ySlabBot}" stroke="#0f172a" stroke-width="2.1"/>
+    <line x1="${xL}" y1="${ySlabTop}" x2="${xR}" y2="${ySlabTop}" stroke="#64748b" stroke-width="1" stroke-dasharray="6,3"/>
+
+    <!-- Hangers, Inserts, Sway Brace -->
+    ${hangerSvg}
+
+    <!-- Nobuchi-uke C-38x12x1.6 (Continuous Beam Profile) -->
+    <rect x="${xL + 15}" y="${yUkeTop}" width="${xR - xL - 30}" height="${yUkeBot - yUkeTop}" fill="#e2e8f0" stroke="#0f172a" stroke-width="1.6"/>
+    <line x1="${xL + 15}" y1="${yUkeTop + 7}" x2="${xR - 15}" y2="${yUkeTop + 7}" stroke="#64748b" stroke-width="0.9" stroke-dasharray="5,3"/>
+    <line x1="${xL + 15}" y1="${yUkeBot - 7}" x2="${xR - 15}" y2="${yUkeBot - 7}" stroke="#64748b" stroke-width="0.9" stroke-dasharray="5,3"/>
+
+    <!-- Mode-specific Ceiling Grid & Boards -->
+    ${ceilingSvg}
+
+    <!-- Level Marks & Dimensions -->
+    ${flMark(xR + 18, ySlabBot, '上階SL下端', 'right')}
+    ${flMark(xR + 18, yBoardBot, 'CL±0', 'right')}
+    ${dimV(102, ySlabBot, yBoardBot, '天井懐', xL, xL + 20, 'left')}
+    ${dimV(102, ySlabTop, ySlabBot, 'RC 150', xL, xL, 'left')}
+    ${pitchDimSvg}
+
+    <!-- Top Callouts -->
+    ${callout(255, ySlabBot - 10, 300, 186, '埋込インサート ＋ 全ねじ吊りボルト W3/8(φ9)', 'start')}
+    ${callout(490, 250, 540, 224, '斜め振れ止めブレース（耐震補強）', 'start')}
+    ${callout(615, yUkeTop - 6, 650, 290, 'ダブルナット ＋ ハンガー', 'start')}
+    ${callout(715, yUkeTop + 18, 748, 326, '野縁受け C-38×12×1.6', 'start')}
+    ${calloutsSvg}
+  </svg>`;
+}

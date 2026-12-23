@@ -11,16 +11,16 @@
 // - Solid opaque concrete (no hollow depth-sorting artifacts) with 45° triple-line wide-interval RC cut hatch
 // - Every rebar strictly enclosed inside concrete with proper cover (zero protrusion!)
 export function buildModel({ model, spec, createSmartMaterial, registerPart, clipPlane }) {
-  const S = 0.0015;               // Scale: 100mm = 0.15, 400mm = 0.60, 1200mm = 1.80
+  const S = 0.00115;               // Scale: 100mm = 0.15, 400mm = 0.60, 1200mm = 1.80
   const showTopMashi = Boolean(spec.showTopMashi);
   const sideFukMm = spec.sideFukMm || 0;
   const botFukMm = spec.botFukMm || 0;
   const hl = spec.highlight || 'all';
 
   // Core structural beam FG-400×1200 (X ∈ [-B/2, +B/2], -X = Exterior/Earth, +X = Interior/Slab)
-  const B = 400 * S;              // 0.60
-  const H = 1200 * S;             // 1.80
-  const L = 1200 * S;             // 1.80 (Z ∈ [-L/2, +L/2] — Unified Cut Plane!)
+  const B = 800 * S;              // 1.20 (FG-800×2000 foundation girder)
+  const H = 2000 * S;             // 2.30 (FG-800×2000 deep foundation girder)
+  const L = 1400 * S;             // 1.80 (Z ∈ [-L/2, +L/2] — Unified Cut Plane!)
 
   // Vertical coordinates anchored to SL ±0 (1F RC slab top)
   const topMashiH = 100 * S;      // +100mm top mashiuchi (SL-100 -> SL±0)
@@ -37,10 +37,15 @@ export function buildModel({ model, spec, createSmartMaterial, registerPart, cli
   const covExt = 70 * S;          // Earth-contact exterior (-X) & bottom (-Y): 70mm
   const covInt = 50 * S;          // Interior (+X) & structural top (+Y): 50mm
 
-  // Side & Bottom Fukashi
+  // Side & Bottom Fukashi + Optional Lower Mat Slab (下部耐圧版)
+  const hasMatSlab = Boolean(spec.hasMatSlab);
+  const matSlabMm = spec.matSlabT || 350;
+  const matDropMm = spec.matDropMm || 100;
+  const matSlabT = matSlabMm * S;
+  const matDrop = matDropMm * S;
   const sideFukT = sideFukMm * S;
-  const botFukT = botFukMm * S;
-  const actualBotY = beamBotY - botFukT;
+  const botFukT = hasMatSlab ? 0 : botFukMm * S;
+  const actualBotY = hasMatSlab ? (beamBotY - matDrop) : (beamBotY - botFukT);
 
   const leanH = 50 * S;           // 捨てコンクリート t=50mm
   const gravelH = 100 * S;        // 砕石地業 t=100mm
@@ -229,18 +234,38 @@ export function buildModel({ model, spec, createSmartMaterial, registerPart, cli
   );
   beamGroup.add(slabMesh);
 
-  // Crisp structural boundary hairline on front cut face (+Z) distinguishing FG-400×1200 from add-on zones
+  // Common RC Rule on front cut face (+Z): exposed structural edges = SOLID, internal edges (against fukashi/mashiuchi/slab/mat) = DASHED
   const frameZ = L / 2 + 0.0025;
-  const framePts = [
-    new THREE.Vector3(-B / 2, beamBotY, frameZ),
-    new THREE.Vector3(B / 2, beamBotY, frameZ),
-    new THREE.Vector3(B / 2, beamTopY, frameZ),
-    new THREE.Vector3(-B / 2, beamTopY, frameZ),
-    new THREE.Vector3(-B / 2, beamBotY, frameZ)
-  ];
-  beamGroup.add(new THREE.Line(
-    new THREE.BufferGeometry().setFromPoints(framePts),
-    new THREE.LineBasicMaterial({ color: 0xf8fafc, transparent: true, opacity: 0.88 })
+  const solidEdgeMat = new THREE.LineBasicMaterial({ color: 0xf8fafc, transparent: true, opacity: 0.92 });
+  const dashEdgeMat = new THREE.LineDashedMaterial({ color: 0xe2e8f0, dashSize: 0.04, gapSize: 0.025, transparent: true, opacity: 0.82 });
+  function addBoundaryEdge(x1, y1, x2, y2, isInternal) {
+    const geo = new THREE.BufferGeometry().setFromPoints([
+      new THREE.Vector3(x1, y1, frameZ),
+      new THREE.Vector3(x2, y2, frameZ)
+    ]);
+    const ln = new THREE.Line(geo, isInternal ? dashEdgeMat : solidEdgeMat);
+    if (isInternal) ln.computeLineDistances();
+    beamGroup.add(ln);
+  }
+  // Top edge: dashed if showTopMashi, else solid
+  addBoundaryEdge(-B / 2, beamTopY, B / 2, beamTopY, showTopMashi);
+  // Left (exterior) edge: dashed if sideFukMm > 0, else solid
+  addBoundaryEdge(-B / 2, beamBotY, -B / 2, beamTopY, sideFukMm > 0);
+  // Bottom edge: dashed if botFukMm > 0 or hasMatSlab, else solid
+  addBoundaryEdge(-B / 2, beamBotY, B / 2, beamBotY, botFukMm > 0 || hasMatSlab);
+  // Right (interior) edge split into slab contact (dashed), pit exposed (solid), and mat slab contact (dashed)
+  addBoundaryEdge(B / 2, slabBotY, B / 2, beamTopY, true);
+  const matTopY3D = hasMatSlab ? (actualBotY + matSlabT) : beamBotY;
+  addBoundaryEdge(B / 2, matTopY3D, B / 2, slabBotY, false);
+  if (hasMatSlab) addBoundaryEdge(B / 2, beamBotY, B / 2, matTopY3D, true);
+
+  // Exterior / Interior orientation callouts in 3D
+  beamGroup.add(createCallout(
+    new THREE.Vector3(-B / 2 - sideFukT, beamTopY + 0.08, L / 2),
+    new THREE.Vector3(-B / 2 - sideFukT - 0.30, slabTopY + 0.30, L * 0.2),
+    '外部（屋外・土側）',
+    '設計かぶり 70mm 側',
+    '#38bdf8'
   ));
 
   // SL ±0 reference dashed hairline across top on front cut face
@@ -254,9 +279,31 @@ export function buildModel({ model, spec, createSmartMaterial, registerPart, cli
   slLine.computeLineDistances();
   beamGroup.add(slLine);
 
+  // Optional Lower Mat Slab (下部耐圧版 t=350, bottom 100mm below beam soffit) — same unified RC triple-line hatch!
+  if (hasMatSlab) {
+    const matUnderBeam = makeWorldHatchBox(
+      B, matDrop, L, 0, beamBotY - matDrop / 2, 0,
+      [rcSolidMat, rcSolidMat, rcSolidMat, rcSolidMat, rcCutBeamZ, rcCutBeamZ]
+    );
+    const matInterior = makeWorldHatchBox(
+      slabW, matSlabT, L, B / 2 + slabW / 2, actualBotY + matSlabT / 2, 0,
+      [rcCutSlabX, rcSolidMat, rcSolidMat, rcSolidMat, rcCutSlabZ, rcCutSlabZ]
+    );
+    beamGroup.add(matUnderBeam, matInterior);
+    beamGroup.add(createCallout(
+      new THREE.Vector3(B / 2 + slabW * 0.55, actualBotY + matSlabT * 0.5, L / 2),
+      new THREE.Vector3(B / 2 + slabW + 0.24, actualBotY + matSlabT * 0.72, L * 0.25),
+      `④ 下部耐圧版 t=${matSlabMm}mm（梁底-${matDropMm}）`,
+      'D16@200 W配筋（下端かぶり70・上向きL定着）',
+      '#38bdf8'
+    ));
+  }
+
   // Lean concrete (捨てコンクリート t=50mm) + Crushed gravel bed (砕石地業 t=100mm) — flush at Z = ±L/2!
-  const leanW = B + sideFukT + 0.42;
-  const leanCenterX = -sideFukT / 2;
+  const leanLeftX = -B / 2 - sideFukT - 0.18;
+  const leanRightX = hasMatSlab ? (B / 2 + slabW + 0.14) : (B / 2 + 0.22);
+  const leanW = leanRightX - leanLeftX;
+  const leanCenterX = (leanLeftX + leanRightX) / 2;
   const leanMat = createSmartMaterial('generic', 0x64748b, { realColor: 0x6b7280, metalness: 0.0, roughness: 0.96 });
   const gravelMat = createSmartMaterial('generic', 0x57534e, { realColor: 0xffffff, map: createGravelTexture(), metalness: 0.0, roughness: 0.98 });
 
@@ -307,12 +354,8 @@ export function buildModel({ model, spec, createSmartMaterial, registerPart, cli
   // Longitudinal Main Rebars (4 Top + 4 Bottom + 2 Belly Bars) — flush at Z = ±L/2, with crisp cut-end cap disks!
   const mainX0 = stLeftX + stR + mainR;
   const mainX1 = stRightX - stR - mainR;
-  const mainXs = [
-    mainX0,
-    mainX0 + (mainX1 - mainX0) / 3,
-    mainX0 + (mainX1 - mainX0) * 2 / 3,
-    mainX1
-  ];
+  const mainXs = [];
+  for (let mi = 0; mi < 6; mi++) mainXs.push(mainX0 + (mainX1 - mainX0) * (mi / 5));
   const mainTopY = stTopY - stR - mainR;
   const mainBotY = stBotY + stR + mainR;
 
@@ -336,9 +379,12 @@ export function buildModel({ model, spec, createSmartMaterial, registerPart, cli
     addLongBar(mx, mainTopY, mainR, mainBarMat);
     addLongBar(mx, mainBotY, mainR, mainBarMat);
   });
-  // Mid-height belly bars (腹筋 D16)
-  addLongBar(mainX0, stMidY, 8 * S, mainBarMat);
-  addLongBar(mainX1, stMidY, 8 * S, mainBarMat);
+  // 4 rows of belly/waist bars (腹筋 D16@~360) for 2000mm deep foundation girder
+  for (let bi = 1; bi <= 4; bi++) {
+    const by = stBotY + (stTopY - stBotY) * (bi / 5);
+    addLongBar(mainX0, by, 8 * S, mainBarMat);
+    addLongBar(mainX1, by, 8 * S, mainBarMat);
+  }
 
   // Slab rebar stub (D13 double mesh inside 1F RC slab, flush at Z=±L/2)
   const slabBarR = 6.5 * S;
@@ -444,6 +490,42 @@ export function buildModel({ model, spec, createSmartMaterial, registerPart, cli
     'かぶりはあばら筋外縁から計測（表面露出厳禁）',
     '#f97316'
   ));
+  // Lower Mat Slab Double Rebar (耐圧版ダブル配筋 D16@200 + 梁内90° L字定着)
+  if (hasMatSlab) {
+    const matBarR = 8 * S; // D16
+    const matBotBarY = actualBotY + 70 * S;           // 70mm cover from soil bottom (30mm below beamBotY)
+    const matTopBarY = actualBotY + matSlabT - 50 * S;// 50mm cover from pit top
+    const matBarMat = createSmartMaterial('bolt', 0x38bdf8, { realColor: 0x0284c7, metalness: 0.78, roughness: 0.32 });
+    const anchorBotX = stLeftX + 10 * S;
+    const anchorTopX = stLeftX + 24 * S;
+    const barEndX = B / 2 + slabW - 18 * S;
+
+    for (let mz = -L / 2 + 0.16; mz <= L / 2 - 0.16; mz += 200 * S) {
+      // Bottom mat bar (horizontal under beam + 90° UPWARD L-hook inside exterior stirrup)
+      const bLen = barEndX - anchorBotX;
+      const bHoriz = new THREE.Mesh(new THREE.BoxGeometry(bLen, matBarR * 2, matBarR * 2), matBarMat);
+      bHoriz.position.set((anchorBotX + barEndX) / 2, matBotBarY, mz);
+      const bHookH = 320 * S;
+      const bHook = new THREE.Mesh(new THREE.BoxGeometry(matBarR * 2, bHookH, matBarR * 2), matBarMat);
+      bHook.position.set(anchorBotX, matBotBarY + bHookH / 2, mz);
+
+      // Top mat bar (horizontal into beam + 90° DOWNWARD L-hook inside exterior stirrup)
+      const tLen = barEndX - anchorTopX;
+      const tHoriz = new THREE.Mesh(new THREE.BoxGeometry(tLen, matBarR * 2, matBarR * 2), matBarMat);
+      tHoriz.position.set((anchorTopX + barEndX) / 2, matTopBarY, mz);
+      const tHookH = 260 * S;
+      const tHook = new THREE.Mesh(new THREE.BoxGeometry(matBarR * 2, tHookH, matBarR * 2), matBarMat);
+      tHook.position.set(anchorTopX, matTopBarY - tHookH / 2, mz);
+
+      rebarGroup.add(bHoriz, bHook, tHoriz, tHook);
+    }
+    // Perpendicular distribution bars along Z
+    for (let mx = B / 2 + 70 * S; mx <= B / 2 + slabW - 40 * S; mx += 160 * S) {
+      addLongBar(mx, matTopBarY - matBarR * 2.1, 6.5 * S, matBarMat);
+      addLongBar(mx, matBotBarY + matBarR * 2.1, 6.5 * S, matBarMat);
+    }
+  }
+
   registerPart('rebar', rebarGroup);
 
   // =========================================================================
@@ -573,4 +655,453 @@ export function buildModel({ model, spec, createSmartMaterial, registerPart, cli
   registerPart('fukashi', fukashiGroup);
 
   return new THREE.Group();
+}
+
+// --- 2D CAD Architectural Section Drawing (躯体断面詳細図) synced 1:1 with 3D spec ---
+// Common RC Drafting Rule:
+//   - Exposed structural edges = SOLID line (実線)
+//   - Internal structural edges touching ふかし / 増し打ち / monolithic スラブ / 耐圧版 = DASHED line (破線)
+export function build2DSection({ model, spec }) {
+  const showTopMashi = Boolean(spec.showTopMashi);
+  const sideFukMm = spec.sideFukMm || 0;
+  const hasMatSlab = Boolean(spec.hasMatSlab);
+  const matSlabMm = spec.matSlabT || 350;
+  const matDropMm = spec.matDropMm || 100;
+  const botFukMm = hasMatSlab ? 0 : (spec.botFukMm || 0);
+
+  // True-to-scale metric projection: 1mm = 0.25px so FG-800x1200 + 1F slab + mat slab + dimensions fit cleanly
+  const k = 0.20;
+  const svgW = 980;
+  const svgH = hasMatSlab ? 720 : 695;
+  const y0 = 120;                                                      // FL ±0 (SL ±0)
+  const yBeamTop = y0 + 100 * k;                                       // FL -100 (structural beam top)
+  const ySlabBot = y0 + 150 * k;                                       // FL -150 (1F slab soffit)
+  const yBeamBot = yBeamTop + 2000 * k;                                // FL -1300 (structural beam soffit)
+  const yActBot  = hasMatSlab ? (yBeamBot + matDropMm * k) : (yBeamBot + botFukMm * k);
+  const yMatTop  = hasMatSlab ? (yActBot - matSlabMm * k) : yBeamBot;  // FL -1050 (mat slab top)
+  const yLeanBot = yActBot + 50 * k;                                   // 捨てコン t=50
+  const yGravBot = yLeanBot + 100 * k;                                 // 砕石地業 t=100
+
+  const beamWMm = 800;                                                 // Doubled girder width: FG-800×2000
+  const xBeamL = 325;
+  const xBeamR = xBeamL + beamWMm * k;                                 // 310 + 200 = 510
+  const xFukL  = xBeamL - sideFukMm * k;                               // 310, 305, or 285
+  const xSlabR = xBeamR + 580 * k;                                     // 510 + 145 = 655
+  const xLeanL = xFukL - 100 * k;
+  const xLeanR = hasMatSlab ? (xSlabR + 50 * k) : (xBeamR + 100 * k);
+  const xGravL = xLeanL - 50 * k;
+  const xGravR = xLeanR + 40 * k;
+
+  // Cover offsets inside structural core FG-800x1200
+  const covExt = 70 * k;
+  const covInt = 50 * k;
+  const stL = xBeamL + covExt;
+  const stR = xBeamR - covInt;
+  const stT = yBeamTop + covInt;
+  const stB = yBeamBot - covExt;
+
+  function dimH(x1, x2, y, text, extY1, extY2, labelOffset = -6) {
+    const mid = (x1 + x2) / 2;
+    const dir1 = extY1 !== undefined ? (y < extY1 ? -1 : 1) : 0;
+    const dir2 = extY2 !== undefined ? (y < extY2 ? -1 : 1) : 0;
+    let s = '';
+    if (extY1 !== undefined) s += `<line x1="${x1}" y1="${extY1}" x2="${x1}" y2="${y + dir1 * 5}" stroke="#64748b" stroke-width="0.75"/>`;
+    if (extY2 !== undefined) s += `<line x1="${x2}" y1="${extY2}" x2="${x2}" y2="${y + dir2 * 5}" stroke="#64748b" stroke-width="0.75"/>`;
+    s += `<line x1="${x1 - 5}" y1="${y}" x2="${x2 + 5}" y2="${y}" stroke="#334155" stroke-width="0.9"/>`;
+    s += `<line x1="${x1 - 3.5}" y1="${y + 3.5}" x2="${x1 + 3.5}" y2="${y - 3.5}" stroke="#0f172a" stroke-width="1.3"/>`;
+    s += `<line x1="${x2 - 3.5}" y1="${y + 3.5}" x2="${x2 + 3.5}" y2="${y - 3.5}" stroke="#0f172a" stroke-width="1.3"/>`;
+    s += `<text x="${mid}" y="${y + labelOffset}" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="11" font-weight="600" fill="#0f172a">${text}</text>`;
+    return s;
+  }
+
+  function dimV(x, y1, y2, text, extX1, extX2, side = 'left') {
+    const mid = (y1 + y2) / 2;
+    const dir = side === 'left' ? -1 : 1;
+    let s = '';
+    if (extX1 !== undefined) s += `<line x1="${extX1}" y1="${y1}" x2="${x + dir * 5}" y2="${y1}" stroke="#64748b" stroke-width="0.75"/>`;
+    if (extX2 !== undefined) s += `<line x1="${extX2}" y1="${y2}" x2="${x + dir * 5}" y2="${y2}" stroke="#64748b" stroke-width="0.75"/>`;
+    s += `<line x1="${x}" y1="${y1 - 5}" x2="${x}" y2="${y2 + 5}" stroke="#334155" stroke-width="0.9"/>`;
+    s += `<line x1="${x - 3.5}" y1="${y1 + 3.5}" x2="${x + 3.5}" y2="${y1 - 3.5}" stroke="#0f172a" stroke-width="1.3"/>`;
+    s += `<line x1="${x - 3.5}" y1="${y2 + 3.5}" x2="${x + 3.5}" y2="${y2 - 3.5}" stroke="#0f172a" stroke-width="1.3"/>`;
+    const tx = x + (side === 'left' ? -8 : 8);
+    const anchor = side === 'left' ? 'end' : 'start';
+    s += `<text x="${tx}" y="${mid + 4}" text-anchor="${anchor}" font-family="JetBrains Mono, monospace" font-size="11" font-weight="600" fill="#0f172a">${text}</text>`;
+    return s;
+  }
+
+  function levelMark(x, y, labelText, align = 'left', datumToX = null) {
+    const s = 9;
+    let out = '';
+    if (datumToX !== null) {
+      out += `<line x1="${x}" y1="${y}" x2="${datumToX}" y2="${y}" stroke="#0284c7" stroke-width="0.85" stroke-dasharray="6 3"/>`;
+    }
+    out += `<polygon points="${x},${y} ${x - s * 0.65},${y - s} ${x + s * 0.65},${y - s}" fill="#ffffff" stroke="#0f172a" stroke-width="1.25"/>`;
+    out += `<polygon points="${x},${y} ${x},${y - s} ${x + s * 0.65},${y - s}" fill="#0f172a"/>`;
+    const lineEnd = align === 'left' ? x - 78 : x + 78;
+    out += `<line x1="${x - s * 0.65}" y1="${y - s}" x2="${lineEnd}" y2="${y - s}" stroke="#0f172a" stroke-width="1.0"/>`;
+    const tx = align === 'left' ? x - 10 : x + 10;
+    const anchor = align === 'left' ? 'end' : 'start';
+    out += `<text x="${tx}" y="${y - s - 3}" text-anchor="${anchor}" font-family="JetBrains Mono, Noto Sans JP, sans-serif" font-size="10" font-weight="700" fill="#0f172a">${labelText}</text>`;
+    return out;
+  }
+
+  function callout(ax, ay, bx, by, cx, title, sub, color = '#0f172a') {
+    const isRight = cx >= bx;
+    const anchor = isRight ? 'start' : 'end';
+    const tx = isRight ? bx + 5 : bx - 5;
+    return `
+      <g>
+        <circle cx="${ax}" cy="${ay}" r="2.5" fill="${color}"/>
+        <polyline points="${ax},${ay} ${bx},${by} ${cx},${by}" fill="none" stroke="${color}" stroke-width="0.95"/>
+        <text x="${tx}" y="${by - 4}" text-anchor="${anchor}" font-family="Noto Sans JP, Noto Sans SC, sans-serif" font-size="11" font-weight="700" fill="${color}">${title}</text>
+        ${sub ? `<text x="${tx}" y="${by + 11}" text-anchor="${anchor}" font-family="JetBrains Mono, Noto Sans JP, sans-serif" font-size="9.5" fill="#475569">${sub}</text>` : ''}
+      </g>`;
+  }
+
+  function zigzagBreak(x, yTop, yBot) {
+    const mid = (yTop + yBot) / 2;
+    return `M ${x},${yTop - 7} L ${x},${mid - 7} L ${x - 6},${mid - 3} L ${x + 6},${mid + 3} L ${x},${mid + 7} L ${x},${yBot + 7}`;
+  }
+
+  // Common RC Rule edge helper: exposed = thick solid (#0f172a, 2.3px), internal = crisp dashed (#334155, 1.35px)
+  function rcEdge(x1, y1, x2, y2, isInternal) {
+    return isInternal
+      ? `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="#334155" stroke-width="1.35" stroke-dasharray="6 3.5"/>`
+      : `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="#0f172a" stroke-width="2.3" stroke-linecap="square"/>`;
+  }
+
+  // --- Rebar Drawing ---
+  let rebarSvg = '';
+  // Beam Stirrup + 135° seismic hook
+  rebarSvg += `<rect x="${stL}" y="${stT}" width="${stR - stL}" height="${stB - stT}" rx="4" fill="none" stroke="#1e293b" stroke-width="2.0"/>`;
+  rebarSvg += `<path d="M ${stR - 10},${stT + 3} L ${stR - 3},${stT + 10} M ${stR - 13},${stT + 6} L ${stR - 6},${stT + 13}" stroke="#1e293b" stroke-width="1.5"/>`;
+
+  // 6-D25 Top & Bottom Main Bars (for 800mm wide foundation girder) + 2-D16 Waist Bars
+  const barX0 = stL + 6;
+  const barX1 = stR - 6;
+  for (let i = 0; i < 6; i++) {
+    const bx = barX0 + (barX1 - barX0) * (i / 5);
+    rebarSvg += `<circle cx="${bx.toFixed(1)}" cy="${(stT + 6).toFixed(1)}" r="3.2" fill="#0f172a"/>`;
+    rebarSvg += `<circle cx="${bx.toFixed(1)}" cy="${(stB - 6).toFixed(1)}" r="3.2" fill="#0f172a"/>`;
+  }
+  for (let wi = 1; wi <= 4; wi++) {
+    const my = stT + (stB - stT) * (wi / 5);
+    rebarSvg += `<circle cx="${(stL + 5.2).toFixed(1)}" cy="${my.toFixed(1)}" r="2.4" fill="#0f172a"/>`;
+    rebarSvg += `<circle cx="${(stR - 5.2).toFixed(1)}" cy="${my.toFixed(1)}" r="2.4" fill="#0f172a"/>`;
+  }
+
+  // 1F RC Slab Double Rebar (D13@200 W + L-hook anchorage + distribution bar dots)
+  const slTopY = y0 + 30 * k;
+  const slBotY = ySlabBot - 30 * k;
+  const anchorX = xBeamL + covExt + 12;
+  rebarSvg += `<path d="M ${xSlabR - 6},${slTopY} L ${anchorX},${slTopY} L ${anchorX},${slTopY + 30}" fill="none" stroke="#0f172a" stroke-width="1.75" stroke-linejoin="round"/>`;
+  rebarSvg += `<path d="M ${xSlabR - 6},${slBotY} L ${xBeamL + covExt + 24},${slBotY} L ${xBeamL + covExt + 24},${slBotY - 15}" fill="none" stroke="#0f172a" stroke-width="1.75" stroke-linejoin="round"/>`;
+  for (let sx = xBeamR + 20; sx <= xSlabR - 16; sx += 26) {
+    rebarSvg += `<circle cx="${sx}" cy="${slTopY + 3.8}" r="1.9" fill="#0f172a"/>`;
+    rebarSvg += `<circle cx="${sx}" cy="${slBotY - 3.8}" r="1.9" fill="#0f172a"/>`;
+  }
+
+  // Top Mashiuchi tie bar (D10@200)
+  if (showTopMashi) {
+    const mTopY = y0 + 40 * k;
+    const mL = stL + 10;
+    const mR = stR - 10;
+    rebarSvg += `<path d="M ${mL},${yBeamTop + 22} L ${mL},${mTopY} L ${mR},${mTopY} L ${mR},${yBeamTop + 22}" fill="none" stroke="#b45309" stroke-width="1.65" stroke-linejoin="round"/>`;
+    [mL + 8, mL + (mR - mL) * 0.35, mL + (mR - mL) * 0.65, mR - 8].forEach(mx => {
+      rebarSvg += `<circle cx="${mx.toFixed(1)}" cy="${(mTopY + 3.2).toFixed(1)}" r="1.9" fill="#b45309"/>`;
+    });
+  }
+
+  // Large Side Fukashi rebar (D10@200)
+  if (sideFukMm >= 70) {
+    const fBarX = xFukL + 45 * k;
+    rebarSvg += `<path d="M ${stL + 16},${stT + 16} L ${fBarX},${stT + 16} L ${fBarX},${stB - 16} L ${stL + 16},${stB - 16}" fill="none" stroke="#0369a1" stroke-width="1.65" stroke-linejoin="round"/>`;
+    for (let fy = stT + 28; fy <= stB - 28; fy += 52) {
+      rebarSvg += `<circle cx="${(fBarX + 3.2).toFixed(1)}" cy="${fy.toFixed(1)}" r="1.9" fill="#0369a1"/>`;
+    }
+  }
+
+  // Lower Mat Slab Double Rebar (耐圧版ダブル配筋 D16@200 + 梁内90° L字定着 + ウマ)
+  if (hasMatSlab) {
+    const matBotBarY = yActBot - 70 * k;
+    const matTopBarY = yMatTop + 50 * k;
+    const mAnchBotX = stL + 7;
+    const mAnchTopX = stL + 15;
+    rebarSvg += `<path d="M ${xSlabR - 6},${matBotBarY} L ${mAnchBotX},${matBotBarY} L ${mAnchBotX},${matBotBarY - 84}" fill="none" stroke="#0369a1" stroke-width="2.0" stroke-linejoin="round"/>`;
+    rebarSvg += `<path d="M ${xSlabR - 6},${matTopBarY} L ${mAnchTopX},${matTopBarY} L ${mAnchTopX},${matTopBarY + 70}" fill="none" stroke="#0284c7" stroke-width="2.0" stroke-linejoin="round"/>`;
+    for (let mx = xBeamR + 20; mx <= xSlabR - 16; mx += 26) {
+      rebarSvg += `<circle cx="${mx}" cy="${matTopBarY + 4}" r="2.1" fill="#0284c7"/>`;
+      rebarSvg += `<circle cx="${mx}" cy="${matBotBarY - 4}" r="2.1" fill="#0369a1"/>`;
+    }
+    [xBeamR + 48, xBeamR + 108].forEach(ux => {
+      rebarSvg += `<path d="M ${ux - 9},${matBotBarY - 1} L ${ux - 5},${matTopBarY + 2} L ${ux + 5},${matTopBarY + 2} L ${ux + 9},${matBotBarY - 1}" fill="none" stroke="#64748b" stroke-width="1.1" stroke-dasharray="3 2"/>`;
+    });
+  }
+
+  // --- Concrete Fills (All borderless first, then draw exact solid/dashed outlines per Common RC Rule!) ---
+  let fillsSvg = '';
+  // 1F RC Slab fill
+  fillsSvg += `<rect x="${xBeamR}" y="${y0}" width="${xSlabR - xBeamR}" height="${ySlabBot - y0}" fill="#f1f5f9"/>`;
+  fillsSvg += `<rect x="${xBeamR}" y="${y0}" width="${xSlabR - xBeamR}" height="${ySlabBot - y0}" fill="url(#s06-rc-triple)"/>`;
+
+  // Lower Mat Slab fill (under-beam drop + interior mat slab)
+  if (hasMatSlab) {
+    fillsSvg += `<rect x="${xBeamL}" y="${yBeamBot}" width="${xBeamR - xBeamL}" height="${yActBot - yBeamBot}" fill="#f1f5f9"/>`;
+    fillsSvg += `<rect x="${xBeamL}" y="${yBeamBot}" width="${xBeamR - xBeamL}" height="${yActBot - yBeamBot}" fill="url(#s06-rc-triple)"/>`;
+    fillsSvg += `<rect x="${xBeamR}" y="${yMatTop}" width="${xSlabR - xBeamR}" height="${yActBot - yMatTop}" fill="#f1f5f9"/>`;
+    fillsSvg += `<rect x="${xBeamR}" y="${yMatTop}" width="${xSlabR - xBeamR}" height="${yActBot - yMatTop}" fill="url(#s06-rc-triple)"/>`;
+  }
+
+  // Side & Bottom Fukashi fills
+  const fukTopY = showTopMashi ? y0 : yBeamTop;
+  if (sideFukMm > 0) {
+    fillsSvg += `<rect x="${xFukL}" y="${fukTopY}" width="${xBeamL - xFukL}" height="${yActBot - fukTopY}" fill="#f1f5f9"/>`;
+    fillsSvg += `<rect x="${xFukL}" y="${fukTopY}" width="${xBeamL - xFukL}" height="${yActBot - fukTopY}" fill="url(#s06-rc-triple)"/>`;
+  }
+  if (botFukMm > 0) {
+    fillsSvg += `<rect x="${xBeamL}" y="${yBeamBot}" width="${xBeamR - xBeamL}" height="${yActBot - yBeamBot}" fill="#f1f5f9"/>`;
+    fillsSvg += `<rect x="${xBeamL}" y="${yBeamBot}" width="${xBeamR - xBeamL}" height="${yActBot - yBeamBot}" fill="url(#s06-rc-triple)"/>`;
+  }
+
+  // Structural Beam Core FG-800x1200 fill
+  fillsSvg += `<rect x="${xBeamL}" y="${yBeamTop}" width="${xBeamR - xBeamL}" height="${yBeamBot - yBeamTop}" fill="#f1f5f9"/>`;
+  fillsSvg += `<rect x="${xBeamL}" y="${yBeamTop}" width="${xBeamR - xBeamL}" height="${yBeamBot - yBeamTop}" fill="url(#s06-rc-triple)"/>`;
+
+  // Top Mashiuchi (+100mm) fill (lighter top-right-to-bottom-left gray diagonal hatch)
+  if (showTopMashi) {
+    fillsSvg += `<rect x="${xBeamL}" y="${y0}" width="${xBeamR - xBeamL}" height="${yBeamTop - y0}" fill="#fffbeb" fill-opacity="0.65"/>`;
+    fillsSvg += `<rect x="${xBeamL}" y="${y0}" width="${xBeamR - xBeamL}" height="${yBeamTop - y0}" fill="url(#s06-mashi-hatch)"/>`;
+  }
+
+  // --- Exact Concrete Outlines (Common RC Rule: Exposed = SOLID, Internal against fukashi/mashiuchi/slab/mat = DASHED) ---
+  let edgesSvg = '';
+
+  // 1) Structural Beam Core FG-800x1200 4 edges
+  edgesSvg += rcEdge(xBeamL, yBeamTop, xBeamR, yBeamTop, showTopMashi);                  // Beam Top
+  edgesSvg += rcEdge(xBeamL, yBeamTop, xBeamL, yBeamBot, sideFukMm > 0);                 // Beam Left (Ext)
+  edgesSvg += rcEdge(xBeamL, yBeamBot, xBeamR, yBeamBot, botFukMm > 0 || hasMatSlab);    // Beam Bottom
+  edgesSvg += rcEdge(xBeamR, yBeamTop, xBeamR, ySlabBot, true);                          // Beam Right touching 1F slab (internal -> dashed)
+  edgesSvg += rcEdge(xBeamR, ySlabBot, xBeamR, hasMatSlab ? yMatTop : yBeamBot, false);  // Beam Right exposed to pit air (exposed -> solid)
+  if (hasMatSlab) {
+    edgesSvg += rcEdge(xBeamR, yMatTop, xBeamR, yBeamBot, true);                         // Beam Right touching mat slab (internal -> dashed)
+  }
+
+  // 2) Top Mashiuchi exposed top + left/right boundaries
+  if (showTopMashi) {
+    edgesSvg += rcEdge(xBeamL, y0, xBeamR, y0, false);                                   // Top exposed -> solid
+    edgesSvg += rcEdge(xBeamL, y0, xBeamL, yBeamTop, sideFukMm > 0);                     // Left touching side fukashi -> dashed, else solid
+    edgesSvg += rcEdge(xBeamR, y0, xBeamR, yBeamTop, true);                              // Right touching 1F slab -> dashed
+  }
+
+  // 3) Side Fukashi exposed outer boundaries
+  if (sideFukMm > 0) {
+    edgesSvg += rcEdge(xFukL, fukTopY, xFukL, yActBot, false);                           // Outer left face -> solid
+    edgesSvg += rcEdge(xFukL, fukTopY, xBeamL, fukTopY, false);                          // Top face -> solid
+    edgesSvg += rcEdge(xFukL, yActBot, xBeamL, yActBot, false);                          // Bottom face -> solid
+    if (botFukMm > 0 || hasMatSlab) {
+      edgesSvg += rcEdge(xBeamL, yBeamBot, xBeamL, yActBot, true);                       // Internal vertical seam -> dashed
+    }
+  }
+
+  // 4) Bottom Fukashi exposed outer boundaries
+  if (botFukMm > 0) {
+    edgesSvg += rcEdge(xBeamL, yActBot, xBeamR, yActBot, false);
+    edgesSvg += rcEdge(xBeamR, yBeamBot, xBeamR, yActBot, false);
+    if (sideFukMm === 0) edgesSvg += rcEdge(xBeamL, yBeamBot, xBeamL, yActBot, false);
+  }
+
+  // 5) 1F RC Slab exposed top/bottom + zigzag break line
+  edgesSvg += rcEdge(xBeamR, y0, xSlabR, y0, false);
+  edgesSvg += rcEdge(xBeamR, ySlabBot, xSlabR, ySlabBot, false);
+  edgesSvg += `<path d="${zigzagBreak(xSlabR, y0, ySlabBot)}" fill="none" stroke="#0f172a" stroke-width="1.4"/>`;
+  if (!showTopMashi) {
+    edgesSvg += rcEdge(xBeamR, y0, xBeamR, yBeamTop, false);                             // Exposed step drop from SL±0 to SL-100
+  }
+
+  // 6) Lower Mat Slab exposed top/bottom + zigzag break line
+  if (hasMatSlab) {
+    edgesSvg += rcEdge(xBeamR, yMatTop, xSlabR, yMatTop, false);                         // Pit floor top -> solid
+    edgesSvg += rcEdge(xBeamL, yActBot, xSlabR, yActBot, false);                         // Continuous bottom -> solid
+    if (sideFukMm === 0) edgesSvg += rcEdge(xBeamL, yBeamBot, xBeamL, yActBot, false);
+    edgesSvg += `<path d="${zigzagBreak(xSlabR, yMatTop, yActBot)}" fill="none" stroke="#0f172a" stroke-width="1.4"/>`;
+  }
+
+  // --- CAD Dimension Chains ---
+  let dimsSvg = '';
+  if (sideFukMm > 0) {
+    dimsSvg += dimH(xFukL, xBeamL, 94, String(sideFukMm), fukTopY, yBeamTop, -6);
+    dimsSvg += dimH(xBeamL, xBeamR, 94, String(beamWMm), yBeamTop, y0, -6);
+    dimsSvg += dimH(xFukL, xBeamR, 66, String(beamWMm + sideFukMm), 94, 94, -6);
+  } else {
+    dimsSvg += dimH(xBeamL, xBeamR, 84, String(beamWMm), yBeamTop, y0, -6);
+  }
+
+  const dimXIn = 224;
+  const dimXOut = 172;
+  if (showTopMashi) dimsSvg += dimV(dimXIn, y0, yBeamTop, '100', xFukL, xBeamL, 'left');
+  dimsSvg += dimV(dimXIn, yBeamTop, yBeamBot, '2000', xBeamL, xBeamL, 'left');
+  if (hasMatSlab) {
+    dimsSvg += dimV(dimXIn, yBeamBot, yActBot, String(matDropMm), xBeamL, xFukL, 'left');
+  } else if (botFukMm > 0) {
+    dimsSvg += dimV(dimXIn, yBeamBot, yActBot, String(botFukMm), xBeamL, xFukL, 'left');
+  }
+  dimsSvg += dimV(dimXIn, yActBot, yLeanBot, '50', xLeanL, xLeanL, 'left');
+  dimsSvg += dimV(dimXIn, yLeanBot, yGravBot, '100', xGravL, xGravL, 'left');
+
+  const totalBeamH = (showTopMashi ? 100 : 0) + 2000 + (hasMatSlab ? matDropMm : botFukMm);
+  dimsSvg += dimV(dimXOut, showTopMashi ? y0 : yBeamTop, yActBot, String(totalBeamH), dimXIn - 16, dimXIn - 16, 'left');
+
+  const dimXRight = xSlabR + 34;
+  dimsSvg += dimV(dimXRight, y0, ySlabBot, '150', xSlabR + 6, xSlabR + 6, 'right');
+  if (hasMatSlab) {
+    const pitClearMm = (100 + 2000 + matDropMm) - 150 - matSlabMm; // 1700mm
+    dimsSvg += dimV(dimXRight, ySlabBot, yMatTop, String(pitClearMm), xSlabR + 6, xSlabR + 6, 'right');
+    dimsSvg += dimV(dimXRight, yMatTop, yActBot, String(matSlabMm), xSlabR + 6, xSlabR + 6, 'right');
+  } else {
+    dimsSvg += dimV(dimXRight, ySlabBot, yActBot, String(1950 + botFukMm), xSlabR + 6, xBeamR + 4, 'right');
+  }
+
+  // Cover thickness local annotations
+  dimsSvg += `
+    <g font-family="JetBrains Mono, Noto Sans JP, sans-serif" font-size="9.5" font-weight="600" fill="#047857">
+      <line x1="${xFukL - 4}" y1="${yBeamTop + 150}" x2="${stL}" y2="${yBeamTop + 150}" stroke="#059669" stroke-width="1.2"/>
+      <circle cx="${xBeamL}" cy="${yBeamTop + 150}" r="2" fill="#059669"/>
+      <circle cx="${stL}" cy="${yBeamTop + 150}" r="2" fill="#059669"/>
+      <text x="${xFukL - 8}" y="${yBeamTop + 153}" text-anchor="end">かぶり70</text>
+      <line x1="${stR}" y1="${yBeamTop + 150}" x2="${xBeamR}" y2="${yBeamTop + 150}" stroke="#059669" stroke-width="1.2"/>
+      <text x="${xBeamR + 6}" y="${yBeamTop + 153}" text-anchor="start">かぶり50</text>
+    </g>`;
+
+  // Level Markers (FL inverted triangle ▽)
+  let levelsSvg = '';
+  levelsSvg += levelMark(112, y0, 'FL ±0 (SL ±0)', 'left', xFukL - 6);
+  levelsSvg += levelMark(112, yBeamTop, '構造天端 -100', 'left', xFukL - 6);
+  levelsSvg += levelMark(112, yBeamBot, '梁底 -2100', 'left', xFukL - 6);
+  if (hasMatSlab) {
+    levelsSvg += levelMark(112, yActBot, `耐圧版底 -${2100 + matDropMm}`, 'left', xFukL - 6);
+  }
+
+  // Callouts
+  let calloutsSvg = '';
+  if (showTopMashi) {
+    calloutsSvg += callout((xBeamL + xBeamR) / 2, y0 + 12, 575, 68, 760, '天端増し打ち t=100', '右上→左下 浅灰斜線 / 補強筋 D10@200', '#b45309');
+  }
+  if (sideFukMm > 0) {
+    calloutsSvg += callout(xFukL + (xBeamL - xFukL) / 2, yBeamTop + 80, 130, 240, 20, `側ふかし t=${sideFukMm}mm`, sideFukMm >= 70 ? '大ふかし：ふかし筋 D10@200' : '施工余裕（無筋・内部線破線）', '#0369a1');
+  }
+  if (botFukMm > 0) {
+    calloutsSvg += callout(xBeamL + 90, yBeamBot + botFukMm * k / 2, 560, 520, 745, `下ふかし t=${botFukMm}mm`, '底面打増し（内部線破線）', '#0369a1');
+  }
+  calloutsSvg += callout(xBeamR + 75, y0 + 18, 748, 114, 952, '1F RCスラブ t=150', 'D13@200 ダブル配筋（定着付）', '#0f172a');
+  calloutsSvg += callout(stR - 6, stT + 6, 560, 232, 795, '基礎大梁 FG-800×2000', '主筋 6-D25 / 腹筋 D16 / あばら筋 D13@200', '#0f172a');
+
+  if (hasMatSlab) {
+    calloutsSvg += callout(xBeamR + 65, yMatTop + 50 * k, 710, 468, 956, `下部耐圧版 t=${matSlabMm} (梁底-${matDropMm})`, '上端筋 D16@200: かぶり50・下向きL定着', '#0284c7');
+    calloutsSvg += callout(stL + 7, yActBot - 70 * k, 710, 520, 956, '耐圧版下端筋（梁下-30通過）', '底面かぶり70・外周で90°上向きL定着', '#0369a1');
+    calloutsSvg += callout(xLeanR - 12, (yActBot + yLeanBot) / 2, 710, 568, 938, '捨てコンクリート t=50', 'JIS 無筋・捨てコン標準ハッチ', '#475569');
+    calloutsSvg += callout(xGravR - 14, (yLeanBot + yGravBot) / 2, 710, 608, 938, '砕石地業 t=100 (C-40)', 'JIS 砕石・割栗標準ハッチ', '#475569');
+  } else {
+    calloutsSvg += callout(xLeanR - 12, (yActBot + yLeanBot) / 2, 560, 560, 755, '捨てコンクリート t=50', 'JIS 無筋・捨てコン標準ハッチ', '#475569');
+    calloutsSvg += callout(xGravR - 16, (yLeanBot + yGravBot) / 2, 560, 600, 755, '砕石地業 t=100 (C-40)', 'JIS 砕石・割栗標準ハッチ', '#475569');
+  }
+
+  return `
+<svg viewBox="0 0 ${svgW} ${svgH}" width="100%" height="100%" xmlns="http://www.w3.org/2000/svg" class="block select-none">
+  <defs>
+    <!-- 1. Unified Origin 45° RC Triple-Line Hatch -->
+    <pattern id="s06-rc-triple" patternUnits="userSpaceOnUse" width="54" height="54">
+      <g stroke="#334155" stroke-width="1.15" opacity="0.72">
+        <path d="M -10,54 L 54,-10 M -10,0 L 0,-10 M 44,54 L 54,44"/>
+        <path d="M -5,54 L 54,-5 M -5,0 L 0,-5 M 49,54 L 54,49"/>
+        <path d="M 0,54 L 54,0"/>
+      </g>
+    </pattern>
+
+    <!-- 2. Top Mashiuchi Lighter Top-Right-to-Bottom-Left Gray Diagonal Hatch -->
+    <pattern id="s06-mashi-hatch" patternUnits="userSpaceOnUse" width="11" height="11">
+      <path d="M 0,11 L 11,0 M -2,2 L 2,-2 M 9,13 L 13,9" stroke="#94a3b8" stroke-width="0.95" opacity="0.82"/>
+    </pattern>
+
+    <!-- 3. JIS Standard Lean Concrete Hatch (捨てコンクリート) -->
+    <pattern id="s06-sutekon" patternUnits="userSpaceOnUse" width="28" height="16">
+      <rect width="28" height="16" fill="#e2e8f0"/>
+      <polygon points="5,11 8,5 11,11" fill="none" stroke="#64748b" stroke-width="0.85"/>
+      <polygon points="19,13 22,8 25,13" fill="none" stroke="#64748b" stroke-width="0.85"/>
+      <circle cx="14" cy="4" r="0.9" fill="#475569"/>
+      <circle cx="2" cy="5" r="0.8" fill="#475569"/>
+      <circle cx="15" cy="13" r="0.85" fill="#475569"/>
+      <circle cx="25" cy="4" r="0.8" fill="#475569"/>
+    </pattern>
+
+    <!-- 4. JIS Standard Crushed Stone / Gravel Hatch (砕石地業) -->
+    <pattern id="s06-saiseki" patternUnits="userSpaceOnUse" width="26" height="18">
+      <rect width="26" height="18" fill="#d6d3d1"/>
+      <polygon points="2,14 6,6 11,12 7,16" fill="#f5f5f4" stroke="#57534e" stroke-width="0.9"/>
+      <polygon points="13,15 17,7 23,11 20,16" fill="#e7e5e4" stroke="#57534e" stroke-width="0.9"/>
+      <polygon points="9,6 13,2 17,6" fill="#fafaf9" stroke="#57534e" stroke-width="0.8"/>
+      <circle cx="23" cy="4" r="1.2" fill="#78716c"/>
+    </pattern>
+
+    <!-- 5. Subgrade Earth Hatch (地山・転圧地盤) -->
+    <pattern id="s06-earth" patternUnits="userSpaceOnUse" width="32" height="16">
+      <path d="M 2,2 L 10,10 M 7,2 L 15,10 M 12,2 L 20,10 M 22,10 L 30,2 M 17,10 L 25,2" stroke="#94a3b8" stroke-width="0.75"/>
+    </pattern>
+  </defs>
+
+  <!-- Drafting Paper Background -->
+  <rect x="0" y="0" width="${svgW}" height="${svgH}" fill="#f8fafc"/>
+  <rect x="10" y="10" width="${svgW - 20}" height="${svgH - 20}" fill="none" stroke="#cbd5e1" stroke-width="1.2"/>
+
+  <!-- Exterior (外部) / Interior (内部) Architectural Orientation Badges -->
+  <g transform="translate(36, 26)">
+    <rect x="0" y="0" width="128" height="24" rx="4" fill="#e0f2fe" stroke="#0284c7" stroke-width="1.1"/>
+    <text x="64" y="16" text-anchor="middle" font-family="Noto Sans JP, Noto Sans SC, sans-serif" font-size="11.5" font-weight="700" fill="#0369a1">◀ 外部（屋外・土側）</text>
+  </g>
+  <g transform="translate(566, 26)">
+    <rect x="0" y="0" width="144" height="24" rx="4" fill="#fef3c7" stroke="#d97706" stroke-width="1.1"/>
+    <text x="72" y="16" text-anchor="middle" font-family="Noto Sans JP, Noto Sans SC, sans-serif" font-size="11.5" font-weight="700" fill="#b45309">内部（屋内・ピット） ▶</text>
+  </g>
+
+  <!-- Subgrade Earth Strip under Gravel -->
+  <rect x="${xGravL - 40}" y="${yGravBot}" width="${(xGravR - xGravL) + 80}" height="18" fill="url(#s06-earth)"/>
+  <line x1="${xGravL - 45}" y1="${yGravBot}" x2="${xGravR + 45}" y2="${yGravBot}" stroke="#334155" stroke-width="1.5"/>
+
+  <!-- Crushed Stone Bed (砕石地業 t=100) -->
+  <rect x="${xGravL}" y="${yLeanBot}" width="${xGravR - xGravL}" height="${yGravBot - yLeanBot}" fill="url(#s06-saiseki)" stroke="#334155" stroke-width="1.3"/>
+
+  <!-- Lean Concrete (捨てコンクリート t=50) -->
+  <rect x="${xLeanL}" y="${yActBot}" width="${xLeanR - xLeanL}" height="${yLeanBot - yActBot}" fill="url(#s06-sutekon)" stroke="#334155" stroke-width="1.3"/>
+
+  <!-- Concrete Hatched Fills -->
+  ${fillsSvg}
+
+  <!-- Structural Beam Core Diagonal Centerlines (一点鎖線 ×) -->
+  <line x1="${xBeamL + 2}" y1="${yBeamTop + 2}" x2="${xBeamR - 2}" y2="${yBeamBot - 2}" stroke="#475569" stroke-width="1.0" stroke-dasharray="14 3.5 2 3.5"/>
+  <line x1="${xBeamR - 2}" y1="${yBeamTop + 2}" x2="${xBeamL + 2}" y2="${yBeamBot - 2}" stroke="#475569" stroke-width="1.0" stroke-dasharray="14 3.5 2 3.5"/>
+
+  <!-- Concrete Outlines (Exposed = SOLID, Internal against fukashi/mashiuchi/slab/mat = DASHED) -->
+  ${edgesSvg}
+
+  <!-- All Rebars -->
+  ${rebarSvg}
+
+  <!-- Level Markers (FL inverted triangle) -->
+  ${levelsSvg}
+
+  <!-- CAD Dimension Chains -->
+  ${dimsSvg}
+
+  <!-- Callouts -->
+  ${calloutsSvg}
+
+  <!-- Bottom-Right Architectural Drawing Title Block + Line Legend -->
+  <g transform="translate(702, ${svgH - 82})">
+    <rect x="0" y="0" width="258" height="64" fill="#ffffff" stroke="#0f172a" stroke-width="1.2"/>
+    <line x1="0" y1="22" x2="258" y2="22" stroke="#cbd5e1" stroke-width="0.9"/>
+    <text x="10" y="15" font-family="Noto Sans JP, Noto Sans SC, sans-serif" font-size="11" font-weight="700" fill="#0f172a">S06 RC基礎大梁 FG-800×2000 断面図</text>
+    <text x="10" y="36" font-family="JetBrains Mono, Noto Sans JP, sans-serif" font-size="9.2" fill="#334155">${spec.label}</text>
+    <text x="10" y="50" font-family="Noto Sans JP, sans-serif" font-size="8.8" fill="#475569">凡例：実線＝外露躯体線 ／ 破線＝内部構造境界線</text>
+    <text x="10" y="60" font-family="JetBrains Mono, monospace" font-size="8.5" fill="#64748b">UNIT: mm / SCALE: 1:15 / JASS 5</text>
+  </g>
+</svg>`;
 }

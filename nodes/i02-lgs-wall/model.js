@@ -628,3 +628,163 @@ export function buildModel({ model, spec, createSmartMaterial, registerPart, cli
   });
   return ngVisualGroup;
 }
+
+// --- 2D CAD Architectural Section Drawing (LGS 間仕切り壁 上下固定納まり断面図) ---
+export function build2DSection({ model, spec }) {
+  const depthMm = spec.depthMm || 65;
+  const boardMm = spec.boardMm || 12.5;
+  const hasIns = Boolean(spec.hasTopInsulation);
+  const totalWallMm = depthMm + boardMm * 4; // 2 layers each side = +50mm
+
+  const k = 1.05; // 1mm = 1.05px horizontally for crisp LGS wall detail
+  const cx = 440;
+  const studW = depthMm * k;
+  const pb1W = boardMm * k;
+  const xStudL = cx - studW / 2;
+  const xStudR = cx + studW / 2;
+  const xWallL = xStudL - pb1W * 2;
+  const xWallR = xStudR + pb1W * 2;
+
+  const yTopSlab0 = 75;
+  const yTopSlab1 = 155;
+  const insH = hasIns ? 34 : 0;
+  const yRunTop = yTopSlab1 + insH;
+  const yBotSlab0 = 545;
+  const yBotSlab1 = 620;
+  const runH = 34;
+
+  function dimH(x1, x2, y, text, ey1, ey2) {
+    const mid = (x1 + x2) / 2;
+    let s = '';
+    if (ey1 !== undefined) s += `<line x1="${x1}" y1="${ey1}" x2="${x1}" y2="${y - 5}" stroke="#64748b" stroke-width="0.75"/>`;
+    if (ey2 !== undefined) s += `<line x1="${x2}" y1="${ey2}" x2="${x2}" y2="${y - 5}" stroke="#64748b" stroke-width="0.75"/>`;
+    s += `<line x1="${x1 - 4}" y1="${y}" x2="${x2 + 4}" y2="${y}" stroke="#334155" stroke-width="0.9"/>`;
+    s += `<line x1="${x1 - 3}" y1="${y + 3}" x2="${x1 + 3}" y2="${y - 3}" stroke="#0f172a" stroke-width="1.3"/>`;
+    s += `<line x1="${x2 - 3}" y1="${y + 3}" x2="${x2 + 3}" y2="${y - 3}" stroke="#0f172a" stroke-width="1.3"/>`;
+    s += `<text x="${mid}" y="${y - 6}" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="10.5" font-weight="600" fill="#0f172a">${text}</text>`;
+    return s;
+  }
+  function dimV(x, y1, y2, text, ex1, ex2, side = 'left') {
+    const mid = (y1 + y2) / 2;
+    const d = side === 'left' ? -1 : 1;
+    let s = '';
+    if (ex1 !== undefined) s += `<line x1="${ex1}" y1="${y1}" x2="${x + d * 5}" y2="${y1}" stroke="#64748b" stroke-width="0.75"/>`;
+    if (ex2 !== undefined) s += `<line x1="${ex2}" y1="${y2}" x2="${x + d * 5}" y2="${y2}" stroke="#64748b" stroke-width="0.75"/>`;
+    s += `<line x1="${x}" y1="${y1 - 4}" x2="${x}" y2="${y2 + 4}" stroke="#334155" stroke-width="0.9"/>`;
+    s += `<line x1="${x - 3}" y1="${y1 + 3}" x2="${x + 3}" y2="${y1 - 3}" stroke="#0f172a" stroke-width="1.3"/>`;
+    s += `<line x1="${x - 3}" y1="${y2 + 3}" x2="${x + 3}" y2="${y2 - 3}" stroke="#0f172a" stroke-width="1.3"/>`;
+    s += `<text x="${x + (side === 'left' ? -7 : 7)}" y="${mid + 4}" text-anchor="${side === 'left' ? 'end' : 'start'}" font-family="JetBrains Mono, monospace" font-size="10.5" font-weight="600" fill="#0f172a">${text}</text>`;
+    return s;
+  }
+  function levelMark(x, y, txt, datumX) {
+    return `
+      <line x1="${x}" y1="${y}" x2="${datumX}" y2="${y}" stroke="#0284c7" stroke-width="0.85" stroke-dasharray="6 3"/>
+      <polygon points="${x},${y} ${x - 6},${y - 9} ${x + 6},${y - 9}" fill="#ffffff" stroke="#0f172a" stroke-width="1.2"/>
+      <polygon points="${x},${y} ${x},${y - 9} ${x + 6},${y - 9}" fill="#0f172a"/>
+      <line x1="${x - 6}" y1="${y - 9}" x2="${x - 84}" y2="${y - 9}" stroke="#0f172a" stroke-width="1.0"/>
+      <text x="${x - 10}" y="${y - 12}" text-anchor="end" font-family="JetBrains Mono, Noto Sans JP, sans-serif" font-size="10" font-weight="700" fill="#0f172a">${txt}</text>`;
+  }
+  function callout(ax, ay, bx, by, cx2, title, sub, col = '#0f172a') {
+    const r = cx2 >= bx;
+    return `<g><circle cx="${ax}" cy="${ay}" r="2.5" fill="${col}"/><polyline points="${ax},${ay} ${bx},${by} ${cx2},${by}" fill="none" stroke="${col}" stroke-width="0.95"/>
+      <text x="${r ? bx + 5 : bx - 5}" y="${by - 4}" text-anchor="${r ? 'start' : 'end'}" font-family="Noto Sans JP, Noto Sans SC, sans-serif" font-size="11" font-weight="700" fill="${col}">${title}</text>
+      ${sub ? `<text x="${r ? bx + 5 : bx - 5}" y="${by + 11}" text-anchor="${r ? 'start' : 'end'}" font-family="JetBrains Mono, Noto Sans JP, sans-serif" font-size="9.5" fill="#475569">${sub}</text>` : ''}</g>`;
+  }
+
+  return `
+<svg viewBox="0 0 940 680" width="100%" height="100%" xmlns="http://www.w3.org/2000/svg" class="block select-none">
+  <defs>
+    <pattern id="i02-rc-triple" patternUnits="userSpaceOnUse" width="54" height="54">
+      <g stroke="#334155" stroke-width="1.15" opacity="0.72">
+        <path d="M -10,54 L 54,-10 M -10,0 L 0,-10 M 44,54 L 54,44"/>
+        <path d="M -5,54 L 54,-5 M -5,0 L 0,-5 M 49,54 L 54,49"/>
+        <path d="M 0,54 L 54,0"/>
+      </g>
+    </pattern>
+    <!-- Permanent Rule: Insulation = Color 9 Gray (#C0C0C0) 45°x45° X-Cross Hatch -->
+    <pattern id="i02-ins-x" patternUnits="userSpaceOnUse" width="16" height="16">
+      <rect width="16" height="16" fill="#d4d4d8"/>
+      <path d="M 0,0 L 16,16 M 16,0 L 0,16" stroke="#71717a" stroke-width="0.95"/>
+    </pattern>
+    <pattern id="i02-pb" patternUnits="userSpaceOnUse" width="12" height="12">
+      <rect width="12" height="12" fill="#f8fafc"/>
+      <circle cx="3" cy="4" r="0.7" fill="#94a3b8"/>
+      <circle cx="9" cy="10" r="0.7" fill="#94a3b8"/>
+    </pattern>
+  </defs>
+
+  <rect x="0" y="0" width="940" height="680" fill="#f8fafc"/>
+  <rect x="10" y="10" width="920" height="660" fill="none" stroke="#cbd5e1" stroke-width="1.2"/>
+
+  <!-- Room A / Room B Labels -->
+  <g transform="translate(220, 290)"><rect width="74" height="24" rx="4" fill="#e0f2fe" stroke="#0284c7" stroke-width="1"/><text x="37" y="16" text-anchor="middle" font-family="Noto Sans JP, sans-serif" font-size="11" font-weight="700" fill="#0369a1">居室 A</text></g>
+  <g transform="translate(585, 290)"><rect width="74" height="24" rx="4" fill="#fef3c7" stroke="#d97706" stroke-width="1"/><text x="37" y="16" text-anchor="middle" font-family="Noto Sans JP, sans-serif" font-size="11" font-weight="700" fill="#b45309">居室 B</text></g>
+
+  <!-- Upper RC Slab (t=150) -->
+  <rect x="210" y="${yTopSlab0}" width="460" height="${yTopSlab1 - yTopSlab0}" fill="#f1f5f9"/>
+  <rect x="210" y="${yTopSlab0}" width="460" height="${yTopSlab1 - yTopSlab0}" fill="url(#i02-rc-triple)"/>
+  <line x1="210" y1="${yTopSlab0}" x2="670" y2="${yTopSlab0}" stroke="#0f172a" stroke-width="2.2"/>
+  <line x1="210" y1="${yTopSlab1}" x2="670" y2="${yTopSlab1}" stroke="#0f172a" stroke-width="2.2"/>
+
+  <!-- Optional Top Slab Insulation t=35 (Color 9 Gray X-Cross Hatch) -->
+  ${hasIns ? `<rect x="210" y="${yTopSlab1}" width="460" height="${insH}" fill="url(#i02-ins-x)" stroke="#475569" stroke-width="1.3"/>` : ''}
+
+  <!-- Lower RC Slab -->
+  <rect x="210" y="${yBotSlab0}" width="460" height="${yBotSlab1 - yBotSlab0}" fill="#f1f5f9"/>
+  <rect x="210" y="${yBotSlab0}" width="460" height="${yBotSlab1 - yBotSlab0}" fill="url(#i02-rc-triple)"/>
+  <line x1="210" y1="${yBotSlab0}" x2="670" y2="${yBotSlab0}" stroke="#0f172a" stroke-width="2.2"/>
+  <line x1="210" y1="${yBotSlab1}" x2="670" y2="${yBotSlab1}" stroke="#0f172a" stroke-width="2.2"/>
+
+  <!-- Wall Centerline (一点鎖線) -->
+  <line x1="${cx}" y1="45" x2="${cx}" y2="645" stroke="#0284c7" stroke-width="0.9" stroke-dasharray="14 4 2.5 4"/>
+
+  <!-- Upper & Lower Runners (WR-65/90/100) + Concrete Pins -->
+  <path d="M ${xStudL},${yRunTop + runH} L ${xStudL},${yRunTop} L ${xStudR},${yRunTop} L ${xStudR},${yRunTop + runH}" fill="none" stroke="#0369a1" stroke-width="2.6"/>
+  <path d="M ${xStudL},${yBotSlab0 - runH} L ${xStudL},${yBotSlab0} L ${xStudR},${yBotSlab0} L ${xStudR},${yBotSlab0 - runH}" fill="none" stroke="#0369a1" stroke-width="2.6"/>
+  <!-- Concrete Anchor Pins -->
+  <line x1="${cx}" y1="${yRunTop + 3}" x2="${cx}" y2="${yTopSlab1 - 14}" stroke="#0f172a" stroke-width="2.2"/>
+  <line x1="${cx}" y1="${yBotSlab0 - 3}" x2="${cx}" y2="${yBotSlab0 + 18}" stroke="#0f172a" stroke-width="2.2"/>
+
+  <!-- Vertical LGS Stud (WS-65/90/100) + Horizontal Bracing Channel (振れ止め C-19x10) -->
+  <rect x="${xStudL + 2}" y="${yRunTop + 2}" width="${studW - 4}" height="${yBotSlab0 - yRunTop - 4}" fill="#e0f2fe" fill-opacity="0.35" stroke="#0284c7" stroke-width="1.6"/>
+  <rect x="${xStudL + 8}" y="340" width="${studW - 16}" height="18" fill="#cbd5e1" stroke="#334155" stroke-width="1.3"/>
+
+  <!-- Double-Layer PB 12.5x2 Each Side -->
+  <rect x="${xWallL}" y="${yRunTop + 3}" width="${pb1W}" height="${yBotSlab0 - yRunTop - 8}" fill="url(#i02-pb)" stroke="#0f172a" stroke-width="1.5"/>
+  <rect x="${xWallL + pb1W}" y="${yRunTop + 3}" width="${pb1W}" height="${yBotSlab0 - yRunTop - 8}" fill="url(#i02-pb)" stroke="#334155" stroke-width="1.2"/>
+  <rect x="${xStudR}" y="${yRunTop + 3}" width="${pb1W}" height="${yBotSlab0 - yRunTop - 8}" fill="url(#i02-pb)" stroke="#334155" stroke-width="1.2"/>
+  <rect x="${xStudR + pb1W}" y="${yRunTop + 3}" width="${pb1W}" height="${yBotSlab0 - yRunTop - 8}" fill="url(#i02-pb)" stroke="#0f172a" stroke-width="1.5"/>
+
+  <!-- Top PVC Edge Trim (縁ビ・塩ビ廻縁) & Bottom Soft Baseboard (ソフト巾木 H=60) -->
+  <rect x="${xWallL - 8}" y="${yRunTop}" width="8" height="14" fill="#38bdf8" stroke="#0f172a" stroke-width="1.2"/>
+  <rect x="${xWallR}" y="${yRunTop}" width="8" height="14" fill="#38bdf8" stroke="#0f172a" stroke-width="1.2"/>
+  <rect x="${xWallL - 5}" y="${yBotSlab0 - 52}" width="5" height="52" fill="#475569" stroke="#0f172a" stroke-width="1.2"/>
+  <rect x="${xWallR}" y="${yBotSlab0 - 52}" width="5" height="52" fill="#475569" stroke="#0f172a" stroke-width="1.2"/>
+
+  <!-- Levels & Dimensions -->
+  ${levelMark(115, yTopSlab1, '上階スラブ下端', 206)}
+  ${levelMark(115, yBotSlab0, 'FL ±0 (SL ±0)', 206)}
+  ${dimH(xWallL, xStudL, 54, '25', yRunTop, yRunTop)}
+  ${dimH(xStudL, xStudR, 54, String(depthMm), yRunTop, yRunTop)}
+  ${dimH(xStudR, xWallR, 54, '25', yRunTop, yRunTop)}
+  ${dimH(xWallL, xWallR, 30, `壁総厚 ${totalWallMm}`, 54, 54)}
+  ${hasIns ? dimV(172, yTopSlab1, yRunTop, '35', 210, 210, 'left') : ''}
+  ${dimV(172, yBotSlab0 - 52, yBotSlab0, '60', xWallL - 5, 210, 'left')}
+
+  <!-- Callouts -->
+  ${hasIns ? callout(560, yTopSlab1 + insH / 2, 695, 165, 912, 'スラブ下断熱材 t=35', 'Color 9 灰45°×45° Xハッチ（貫通ピン留め）', '#475569') : ''}
+  ${callout(xWallR + 4, yRunTop + 7, 695, 222, 912, '縁ビ（塩ビ廻縁）', 'PB上端逃げ 3mm 吸収・見切り', '#0284c7')}
+  ${callout(cx, 349, 695, 345, 912, `LGS-${depthMm}形 + 振れ止め`, `WS-${depthMm} @303 + C-19×10 振れ止め`, '#0369a1')}
+  ${callout(xWallR - pb1W * 0.5, 420, 695, 425, 912, '石膏ボード PB 12.5×2', '両面2重張り（千鳥・錯縫張り）', '#0f172a')}
+  ${callout(xWallR + 2, yBotSlab0 - 26, 695, 510, 912, 'ソフト巾木 H=60', '床スラブ際ボード逃げ 5mm カバー', '#475569')}
+
+  <!-- Title Block -->
+  <g transform="translate(675, 598)">
+    <rect x="0" y="0" width="245" height="62" fill="#ffffff" stroke="#0f172a" stroke-width="1.2"/>
+    <line x1="0" y1="22" x2="245" y2="22" stroke="#cbd5e1" stroke-width="0.9"/>
+    <text x="10" y="15" font-family="Noto Sans JP, sans-serif" font-size="11" font-weight="700" fill="#0f172a">I02 LGS 間仕切り壁 断面詳細図</text>
+    <text x="10" y="37" font-family="JetBrains Mono, sans-serif" font-size="9.5" fill="#334155">${spec.label} / 総厚${totalWallMm}mm</text>
+    <text x="10" y="53" font-family="JetBrains Mono, monospace" font-size="8.5" fill="#64748b">UNIT: mm / SCALE: 1:5 / JASS 26</text>
+  </g>
+</svg>`;
+}

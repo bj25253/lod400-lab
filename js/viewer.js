@@ -6,6 +6,8 @@ const nodeCache = new Map();
 let activeNode;
 let model;
 let requestId = 0;
+let webglReady = false;
+const nodeGroupMap = new Map();
 
 async function readJSON(response) {
   if (!response.ok) throw new Error(response.url + ' HTTP ' + response.status);
@@ -30,7 +32,7 @@ async function loadNode(id) {
       import(`../nodes/${id}/model.js`)
     ]);
     if (typeof module.buildModel !== 'function') throw new Error('Missing buildModel: ' + id);
-    nodeCache.set(id, { id, loi: validateLOI(loi), buildModel: module.buildModel });
+    nodeCache.set(id, { id, loi: validateLOI(loi), buildModel: module.buildModel, build2DSection: typeof module.build2DSection === 'function' ? module.build2DSection : null });
   }
   return nodeCache.get(id);
 }
@@ -53,6 +55,7 @@ async function switchModel(id) {
     state.explode = 0;
     state.clipValue = 1;
     state.ngMode = false;
+    if (!node.build2DSection) state.viewMode = '3d';
     state.layerStates = Object.create(null);
     document.getElementById('slider-clip').value = '100';
     orbit.targetTheta = Math.PI * 0.24;
@@ -72,21 +75,166 @@ async function switchModel(id) {
   }
 }
 
+const GROUP_ACCENTS = {
+  sky:     { badge: 'bg-sky-500/20 text-sky-300 border-sky-500/40',       bar: 'border-sky-400 bg-sky-500/15 text-white',       code: 'bg-sky-500/25 text-sky-200 border-sky-400/50' },
+  emerald: { badge: 'bg-emerald-500/20 text-emerald-300 border-emerald-500/40', bar: 'border-emerald-400 bg-emerald-500/15 text-white', code: 'bg-emerald-500/25 text-emerald-200 border-emerald-400/50' },
+  amber:   { badge: 'bg-amber-500/20 text-amber-300 border-amber-500/40', bar: 'border-amber-400 bg-amber-500/15 text-white',   code: 'bg-amber-500/25 text-amber-200 border-amber-400/50' },
+  violet:  { badge: 'bg-violet-500/20 text-violet-300 border-violet-500/40', bar: 'border-violet-400 bg-violet-500/15 text-white', code: 'bg-violet-500/25 text-violet-200 border-violet-400/50' }
+};
+
+function bindSidebarToggle() {
+  const btn = document.getElementById('btn-toggle-sidebar');
+  const backdrop = document.getElementById('sidebar-backdrop');
+  const closeBtn = document.getElementById('btn-close-sidebar');
+  const closeDrawer = () => document.body.classList.remove('mobile-drawer-open');
+  if (btn) {
+    btn.addEventListener('click', () => {
+      if (window.innerWidth < 1024) {
+        document.body.classList.toggle('mobile-drawer-open');
+      } else {
+        document.body.classList.toggle('sidebar-collapsed');
+        if (webglReady) setTimeout(resizeRenderer, 30);
+      }
+    });
+  }
+  document.getElementById('btn-mobile-catalog')?.addEventListener('click', () => document.body.classList.toggle('mobile-drawer-open'));
+  backdrop?.addEventListener('click', closeDrawer);
+  closeBtn?.addEventListener('click', closeDrawer);
+
+  // Mobile bottom-panel quick tabs (<1024px)
+  const tabBtns = document.querySelectorAll('[data-mobile-tab-btn]');
+  tabBtns.forEach(tb => {
+    tb.addEventListener('click', () => {
+      const target = tb.getAttribute('data-mobile-tab-btn') || 'controls';
+      document.body.dataset.mobileTab = target;
+      tabBtns.forEach(b => {
+        const active = b.getAttribute('data-mobile-tab-btn') === target;
+        b.className = active
+          ? 'mobile-tab-btn px-2 py-2 rounded-lg text-xs font-semibold bg-sky-500 text-slate-950 transition-colors'
+          : 'mobile-tab-btn px-2 py-2 rounded-lg text-xs font-medium bg-slate-800/80 text-slate-300 transition-colors';
+      });
+    });
+  });
+}
+
 async function initCatalog() {
-  const { nodes } = await fetch('./nodes/catalog.json').then(readJSON);
-  if (!nodes.length || new Set(nodes.map(n => n.id)).size !== nodes.length ||
-      !nodes.every(n => /^[a-z0-9-]+$/.test(n.id) && n.label)) {
+  const data = await fetch('./nodes/catalog.json').then(readJSON);
+  const groups = Array.isArray(data.groups)
+    ? data.groups
+    : [{ id: 'all', code: 'ALL', label: '全ノード', subtitle: '', accent: 'sky', nodes: data.nodes || [], reserved: [] }];
+
+  const allNodes = [];
+  let totalReserved = 0;
+  tabs.innerHTML = '';
+
+  for (const grp of groups) {
+    const accent = GROUP_ACCENTS[grp.accent] || GROUP_ACCENTS.sky;
+    const gNodes = grp.nodes || [];
+    const gReserved = grp.reserved || [];
+    totalReserved += gReserved.length;
+
+    const section = document.createElement('div');
+    section.className = 'rounded-xl border border-slate-800/90 bg-slate-900/55 overflow-hidden';
+
+    const header = document.createElement('button');
+    header.type = 'button';
+    header.className = 'catalog-group-header w-full px-2.5 py-2 flex items-center justify-between gap-2 text-left hover:bg-slate-800/60 transition-colors';
+    header.setAttribute('aria-expanded', 'true');
+
+    const left = document.createElement('div');
+    left.className = 'flex items-center gap-2 min-w-0';
+    const badge = document.createElement('span');
+    badge.className = 'font-mono-tech text-[10px] font-bold px-1.5 py-0.5 rounded border shrink-0 ' + accent.badge;
+    badge.textContent = grp.code;
+    const titles = document.createElement('div');
+    titles.className = 'min-w-0';
+    titles.append(
+      label(grp.label, 'text-xs font-bold text-slate-100 truncate'),
+      grp.subtitle ? label(grp.subtitle, 'text-[10px] text-slate-400 truncate') : document.createTextNode('')
+    );
+    left.append(badge, titles);
+
+    const right = document.createElement('div');
+    right.className = 'flex items-center gap-1.5 shrink-0';
+    const count = document.createElement('span');
+    count.className = 'font-mono-tech text-[10px] px-1.5 py-0.5 rounded bg-slate-800/90 text-slate-300';
+    count.textContent = gNodes.length + '/' + (gNodes.length + gReserved.length);
+    const chev = document.createElement('span');
+    chev.className = 'catalog-chevron text-slate-400 text-[10px]';
+    chev.textContent = '▾';
+    right.append(count, chev);
+
+    header.append(left, right);
+
+    const body = document.createElement('div');
+    body.className = 'catalog-group-body p-1.5 pt-0 space-y-1';
+
+    header.addEventListener('click', () => {
+      const expanded = header.getAttribute('aria-expanded') === 'true';
+      header.setAttribute('aria-expanded', String(!expanded));
+      body.classList.toggle('is-collapsed', expanded);
+    });
+
+    for (const item of gNodes) {
+      if (!/^[a-z0-9-]+$/.test(item.id) || !item.label) throw new Error('Invalid catalog node: ' + item.id);
+      allNodes.push(item);
+      nodeGroupMap.set(item.id, { group: grp, item, accent });
+
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.dataset.node = item.id;
+      btn.className = 'catalog-node-btn w-full px-2 py-1.5 rounded-lg border text-left transition-all flex items-start gap-2';
+
+      const num = document.createElement('span');
+      num.className = 'catalog-node-code font-mono-tech text-[10px] font-semibold px-1.5 py-0.5 rounded border shrink-0 mt-0.5';
+      num.textContent = item.code || '--';
+
+      const info = document.createElement('div');
+      info.className = 'min-w-0 flex-1';
+      info.append(
+        label(item.label, 'text-[11px] font-semibold leading-snug truncate'),
+        item.sub ? label(item.sub, 'text-[10px] text-slate-400 truncate mt-0.5') : document.createTextNode('')
+      );
+
+      btn.append(num, info);
+      btn.addEventListener('click', () => {
+        document.body.classList.remove('mobile-drawer-open');
+        if (webglReady) switchModel(item.id);
+      });
+      body.appendChild(btn);
+    }
+
+    for (const slot of gReserved) {
+      const placeholder = document.createElement('div');
+      placeholder.className = 'w-full px-2 py-1.5 rounded-lg border border-dashed border-slate-800 bg-slate-950/35 flex items-center justify-between gap-2 opacity-65';
+      const pLeft = document.createElement('div');
+      pLeft.className = 'flex items-center gap-1.5 min-w-0';
+      const pCode = document.createElement('span');
+      pCode.className = 'font-mono-tech text-[9px] text-slate-500 px-1 py-0.5 rounded bg-slate-900 border border-slate-800 shrink-0';
+      pCode.textContent = slot.code;
+      const pName = document.createElement('span');
+      pName.className = 'text-[10px] text-slate-500 truncate';
+      pName.textContent = slot.label;
+      pLeft.append(pCode, pName);
+
+      const pTag = document.createElement('span');
+      pTag.className = 'font-mono-tech text-[9px] px-1.5 py-0.5 rounded bg-slate-900 text-slate-500 border border-slate-800 shrink-0';
+      pTag.textContent = slot.tag || '予定';
+      placeholder.append(pLeft, pTag);
+      body.appendChild(placeholder);
+    }
+
+    section.append(header, body);
+    tabs.appendChild(section);
+  }
+
+  if (!allNodes.length || new Set(allNodes.map(n => n.id)).size !== allNodes.length) {
     throw new Error('Invalid catalog');
   }
-  for (const { id, label } of nodes) {
-    const tab = document.createElement('button');
-    tab.type = 'button';
-    tab.dataset.node = id;
-    tab.textContent = label;
-    tab.addEventListener('click', () => switchModel(id));
-    tabs.appendChild(tab);
-  }
-  await switchModel(nodes[0].id);
+  const countEl = document.getElementById('catalog-count');
+  if (countEl) countEl.textContent = allNodes.length + ' / ' + (allNodes.length + totalReserved) + ' 収録';
+
+  if (webglReady) await switchModel(allNodes[0].id);
 }
 
 // --- Application State ---
@@ -98,6 +246,7 @@ const state = {
   clipAxis: 'x',      // 'x' | 'y' | 'z'
   ngMode: false,
   renderMode: 'pbr',  // 'pbr' | 'teach' | 'xray'
+  viewMode: '3d',     // '3d' | '2d'
   steelFinish: 'primer', // 'primer' | 'raw'
   layerStates: Object.create(null)
 };
@@ -336,14 +485,206 @@ function label(text, classes) {
   return el;
 }
 
-function renderUI() {
-  for (const tab of tabs.children) {
-    const active = tab.dataset.node === activeNode.id;
-    tab.setAttribute('aria-pressed', String(active));
-    tab.className = active
-      ? 'px-2.5 sm:px-3.5 py-1.5 rounded-md text-xs font-medium transition-all bg-sky-500 text-slate-950 shadow-sm'
-      : 'px-2.5 sm:px-3.5 py-1.5 rounded-md text-xs font-medium transition-all text-slate-300 hover:text-white hover:bg-slate-800';
+const view2D = { scale: 1, x: 0, y: 0, dragging: false, sx: 0, sy: 0, bound: false };
+
+function apply2DTransform() {
+  const stage = document.getElementById('viewport-2d-stage');
+  if (stage) stage.style.transform = `translate(${view2D.x}px, ${view2D.y}px) scale(${view2D.scale})`;
+  const resetBtn = document.getElementById('zoom2d-reset');
+  if (resetBtn) resetBtn.textContent = Math.round(view2D.scale * 100) + '%';
+}
+
+function bind2DViewportEvents() {
+  if (view2D.bound) return;
+  view2D.bound = true;
+  const vp2d = document.getElementById('viewport-2d');
+  if (!vp2d) return;
+
+  const pointers2D = new Map();
+  let pinchStartDist = 0;
+  let pinchStartScale = 1;
+  let pinchMidX = 0;
+  let pinchMidY = 0;
+  let lastTapTime = 0;
+
+  vp2d.addEventListener('wheel', e => {
+    e.preventDefault();
+    const factor = e.deltaY > 0 ? 0.9 : 1.11;
+    view2D.scale = Math.max(0.5, Math.min(4.0, view2D.scale * factor));
+    apply2DTransform();
+  }, { passive: false });
+
+  vp2d.addEventListener('pointerdown', e => {
+    if (e.target.closest('button')) return;
+    vp2d.setPointerCapture?.(e.pointerId);
+    pointers2D.set(e.pointerId, { x: e.clientX, y: e.clientY });
+
+    if (pointers2D.size === 1) {
+      const now = Date.now();
+      if (e.pointerType === 'touch' && now - lastTapTime < 280) {
+        view2D.scale = 1; view2D.x = 0; view2D.y = 0;
+        apply2DTransform();
+        lastTapTime = 0;
+        return;
+      }
+      lastTapTime = now;
+      view2D.dragging = true;
+      view2D.sx = e.clientX - view2D.x;
+      view2D.sy = e.clientY - view2D.y;
+      vp2d.style.cursor = 'grabbing';
+    } else if (pointers2D.size === 2) {
+      view2D.dragging = false;
+      const pts = [...pointers2D.values()];
+      pinchStartDist = Math.hypot(pts[1].x - pts[0].x, pts[1].y - pts[0].y) || 1;
+      pinchStartScale = view2D.scale;
+      pinchMidX = (pts[0].x + pts[1].x) / 2;
+      pinchMidY = (pts[0].y + pts[1].y) / 2;
+    }
+  });
+
+  vp2d.addEventListener('pointermove', e => {
+    if (!pointers2D.has(e.pointerId)) return;
+    pointers2D.set(e.pointerId, { x: e.clientX, y: e.clientY });
+
+    if (pointers2D.size === 2) {
+      const pts = [...pointers2D.values()];
+      const dist = Math.hypot(pts[1].x - pts[0].x, pts[1].y - pts[0].y) || 1;
+      const midX = (pts[0].x + pts[1].x) / 2;
+      const midY = (pts[0].y + pts[1].y) / 2;
+      view2D.scale = Math.max(0.5, Math.min(4.0, pinchStartScale * (dist / pinchStartDist)));
+      view2D.x += (midX - pinchMidX);
+      view2D.y += (midY - pinchMidY);
+      pinchMidX = midX;
+      pinchMidY = midY;
+      apply2DTransform();
+    } else if (pointers2D.size === 1 && view2D.dragging) {
+      view2D.x = e.clientX - view2D.sx;
+      view2D.y = e.clientY - view2D.sy;
+      apply2DTransform();
+    }
+  });
+
+  const end2DPointer = e => {
+    pointers2D.delete(e.pointerId);
+    if (pointers2D.size === 1) {
+      const [rem] = pointers2D.values();
+      view2D.dragging = true;
+      view2D.sx = rem.x - view2D.x;
+      view2D.sy = rem.y - view2D.y;
+    } else if (pointers2D.size === 0) {
+      view2D.dragging = false;
+      vp2d.style.cursor = 'grab';
+    }
+  };
+  vp2d.addEventListener('pointerup', end2DPointer);
+  vp2d.addEventListener('pointercancel', end2DPointer);
+
+  document.getElementById('zoom2d-in')?.addEventListener('click', () => {
+    view2D.scale = Math.min(4.0, view2D.scale * 1.2);
+    apply2DTransform();
+  });
+  document.getElementById('zoom2d-out')?.addEventListener('click', () => {
+    view2D.scale = Math.max(0.5, view2D.scale / 1.2);
+    apply2DTransform();
+  });
+  document.getElementById('zoom2d-reset')?.addEventListener('click', () => {
+    view2D.scale = 1; view2D.x = 0; view2D.y = 0;
+    apply2DTransform();
+  });
+
+  const setViewMode = (m) => {
+    if (m === '2d' && !activeNode?.build2DSection) return;
+    state.viewMode = m;
+    if (m === '2d') { view2D.scale = 1; view2D.x = 0; view2D.y = 0; }
+    renderUI();
+    if (m === '3d') setTimeout(resizeRenderer, 20);
+  };
+  document.getElementById('view-mode-3d')?.addEventListener('click', () => setViewMode('3d'));
+  document.getElementById('view-mode-2d')?.addEventListener('click', () => setViewMode('2d'));
+  document.getElementById('btn-toggle-2d')?.addEventListener('click', () => setViewMode(state.viewMode === '2d' ? '3d' : '2d'));
+}
+
+function sync2DView() {
+  const has2D = Boolean(activeNode?.build2DSection);
+  const toggleWrap = document.getElementById('view-dim-toggle');
+  const panelBtn = document.getElementById('btn-toggle-2d');
+  const panelBtnLabel = document.getElementById('btn-toggle-2d-label');
+  const vp2d = document.getElementById('viewport-2d');
+  const stage = document.getElementById('viewport-2d-stage');
+  const renderModes = document.getElementById('render-modes');
+  const camTools = document.getElementById('camera-tools');
+  const sceneInfo = document.getElementById('scene-info');
+
+  if (!has2D) state.viewMode = '3d';
+  const is2D = has2D && state.viewMode === '2d';
+
+  if (toggleWrap) {
+    toggleWrap.classList.toggle('hidden', !has2D);
+    toggleWrap.classList.toggle('flex', has2D);
   }
+  if (panelBtn) {
+    panelBtn.classList.toggle('hidden', !has2D);
+    panelBtn.classList.toggle('inline-flex', has2D);
+    if (panelBtnLabel) panelBtnLabel.textContent = is2D ? '3D に戻す' : '2D 断面図';
+  }
+
+  const b3 = document.getElementById('view-mode-3d');
+  const b2 = document.getElementById('view-mode-2d');
+  if (b3 && b2) {
+    b3.className = !is2D
+      ? 'px-2.5 py-1 rounded-lg text-[11px] font-semibold transition-all bg-sky-500 text-slate-950'
+      : 'px-2.5 py-1 rounded-lg text-[11px] font-semibold transition-all text-slate-300 hover:text-white hover:bg-slate-800';
+    b2.className = is2D
+      ? 'px-2.5 py-1 rounded-lg text-[11px] font-semibold transition-all bg-sky-500 text-slate-950'
+      : 'px-2.5 py-1 rounded-lg text-[11px] font-semibold transition-all text-slate-300 hover:text-white hover:bg-slate-800';
+  }
+
+  if (vp2d) vp2d.classList.toggle('hidden', !is2D);
+  if (canvas) canvas.style.display = is2D ? 'none' : 'block';
+  const hoverTip = document.getElementById('hover-tooltip');
+  if (hoverTip && is2D) hoverTip.classList.add('hidden');
+  const legend3d = document.getElementById('quick-legend-3d');
+  if (legend3d) legend3d.style.display = is2D ? 'none' : '';
+  if (renderModes) renderModes.style.display = is2D ? 'none' : '';
+  if (camTools) camTools.style.display = is2D ? 'none' : '';
+  if (sceneInfo) sceneInfo.style.display = is2D ? 'none' : '';
+
+  if (is2D && stage) {
+    const sp = model.specs.find(s => s.id === state.specId) || model.specs[0];
+    stage.innerHTML = activeNode.build2DSection({ model, spec: sp });
+    apply2DTransform();
+  }
+}
+
+function renderUI() {
+  const meta = nodeGroupMap.get(activeNode.id);
+  const bcGroup = document.getElementById('bc-group');
+  const bcNode = document.getElementById('bc-node');
+  if (meta && bcGroup && bcNode) {
+    bcGroup.textContent = meta.group.code + ' ' + meta.group.label;
+    bcGroup.className = 'font-mono-tech text-[10px] font-semibold px-1.5 py-0.5 rounded border shrink-0 ' + meta.accent.badge;
+    bcNode.textContent = (meta.item.code ? meta.item.code + ' ' : '') + meta.item.label;
+    const bcMob = document.getElementById('bc-mobile-node');
+    if (bcMob) bcMob.textContent = (meta.item.code ? meta.item.code + ' ' : '') + meta.item.label;
+  }
+
+  for (const tab of tabs.querySelectorAll('.catalog-node-btn')) {
+    const active = tab.dataset.node === activeNode.id;
+    const m = nodeGroupMap.get(tab.dataset.node);
+    const acc = m ? m.accent : GROUP_ACCENTS.sky;
+    tab.setAttribute('aria-pressed', String(active));
+    tab.className = 'catalog-node-btn w-full px-2 py-1.5 rounded-lg border text-left transition-all flex items-start gap-2 ' + (active
+      ? acc.bar + ' shadow-sm'
+      : 'border-transparent bg-transparent text-slate-300 hover:bg-slate-800/70 hover:text-white');
+    const codeEl = tab.querySelector('.catalog-node-code');
+    if (codeEl) {
+      codeEl.className = 'catalog-node-code font-mono-tech text-[10px] font-semibold px-1.5 py-0.5 rounded border shrink-0 mt-0.5 ' + (active
+        ? acc.code
+        : 'bg-slate-800/90 text-slate-400 border-slate-700/80');
+    }
+  }
+
+  sync2DView();
 
   ['pbr', 'teach', 'xray'].forEach(function (mode) {
     const el = document.getElementById('render-' + mode);
@@ -388,26 +729,107 @@ function renderUI() {
   // Sliders readout
   document.getElementById('clip-val').textContent = state.clipValue >= 0.99 ? 'OFF' : state.clipAxis.toUpperCase() + '軸 ' + Math.round((1 - state.clipValue) * 100) + '%';
 
-  // Spec options
+  // Spec options (Multi-Axis Switcher OR Standard 1D Grid)
   const specWrap = document.getElementById('spec-options');
+  const specModeBadge = document.getElementById('spec-mode-badge');
   specWrap.innerHTML = '';
-  model.specs.forEach(function (sp) {
-    const btn = document.createElement('button');
-    btn.type = 'button';
-    const active = state.specId === sp.id;
-    btn.className = active
-      ? 'p-2 rounded-lg text-left border border-sky-400 bg-sky-500/15 transition-all'
-      : 'p-2 rounded-lg text-left border border-slate-700/80 bg-slate-900/70 hover:border-slate-500 transition-all';
-    btn.append(
-      label(sp.label, 'font-mono-tech text-[11px] font-semibold ' + (active ? 'text-sky-300' : 'text-slate-200')),
-      label(sp.desc, 'text-[10px] text-slate-400 truncate mt-0.5')
-    );
-    btn.addEventListener('click', function () {
-      state.specId = sp.id;
-      rebuildScene();
+  const currentSpec = model.specs.find(s => s.id === state.specId) || model.specs[0];
+
+  if (Array.isArray(model.specAxes) && model.specAxes.length && currentSpec?.axes) {
+    if (specModeBadge) specModeBadge.classList.remove('hidden');
+    specWrap.className = 'space-y-2.5';
+    const curAxes = currentSpec.axes;
+
+    model.specAxes.forEach(function (axis, axisIdx) {
+      const row = document.createElement('div');
+      row.className = 'space-y-1';
+
+      const hdr = document.createElement('div');
+      hdr.className = 'flex items-center justify-between text-[10px] text-slate-400 font-medium';
+      hdr.append(label((axisIdx + 1) + '. ' + axis.label, 'text-slate-300'));
+      row.appendChild(hdr);
+
+      const grid = document.createElement('div');
+      const cols = axis.options.length === 2 ? 'grid-cols-2' : (axis.options.length === 3 ? 'grid-cols-3' : 'grid-cols-2');
+      grid.className = 'grid ' + cols + ' gap-1.5';
+
+      let hasDisabled = false;
+      axis.options.forEach(function (opt) {
+        const isActive = curAxes[axis.key] === opt.value;
+        // Exact match if we switch this axis to opt.value while keeping other axes
+        const exactMatch = model.specs.find(sp => {
+          if (!sp.axes) return false;
+          return model.specAxes.every(a => {
+            const want = a.key === axis.key ? opt.value : curAxes[a.key];
+            return sp.axes[a.key] === want;
+          });
+        });
+        // Primary axis (axisIdx === 0) can auto-snap secondary axes to nearest valid spec
+        const fallbackMatch = axisIdx === 0 ? model.specs.find(sp => sp.axes && sp.axes[axis.key] === opt.value) : null;
+        const targetSpec = exactMatch || fallbackMatch;
+        const disabled = !targetSpec;
+        if (disabled) hasDisabled = true;
+
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.disabled = disabled;
+        btn.setAttribute('aria-pressed', String(isActive));
+        if (disabled) {
+          btn.title = axis.disabledHint || '現在の条件では未対応';
+          btn.className = 'px-2 py-1.5 rounded-lg text-center border border-dashed border-slate-800 bg-slate-950/40 text-slate-600 text-[11px] font-mono-tech cursor-not-allowed';
+        } else {
+          btn.className = isActive
+            ? 'px-2 py-1.5 rounded-lg text-center border border-sky-400 bg-sky-500/20 text-sky-200 text-[11px] font-mono-tech font-semibold shadow-sm transition-all'
+            : 'px-2 py-1.5 rounded-lg text-center border border-slate-700/80 bg-slate-900/75 text-slate-300 hover:border-slate-500 hover:text-white text-[11px] font-mono-tech transition-all';
+        }
+        btn.textContent = opt.label;
+        if (!disabled) {
+          btn.addEventListener('click', function () {
+            if (state.specId !== targetSpec.id) {
+              state.specId = targetSpec.id;
+              rebuildScene();
+            }
+          });
+        }
+        grid.appendChild(btn);
+      });
+
+      row.appendChild(grid);
+      if (hasDisabled && axis.disabledHint) {
+        row.appendChild(label(axis.disabledHint, 'text-[10px] text-amber-400/80 pt-0.5'));
+      }
+      specWrap.appendChild(row);
     });
-    specWrap.appendChild(btn);
-  });
+
+    // Active resolved spec summary strip
+    const summary = document.createElement('div');
+    summary.className = 'rounded-lg bg-slate-900/85 border border-slate-800 px-2.5 py-1.5 space-y-0.5';
+    summary.append(
+      label(currentSpec.label, 'font-mono-tech text-[11px] font-semibold text-sky-300'),
+      label(currentSpec.desc, 'text-[10px] text-slate-400 leading-snug')
+    );
+    specWrap.appendChild(summary);
+  } else {
+    if (specModeBadge) specModeBadge.classList.add('hidden');
+    specWrap.className = 'grid grid-cols-3 gap-1.5';
+    model.specs.forEach(function (sp) {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      const active = state.specId === sp.id;
+      btn.className = active
+        ? 'p-2 rounded-lg text-left border border-sky-400 bg-sky-500/15 transition-all'
+        : 'p-2 rounded-lg text-left border border-slate-700/80 bg-slate-900/70 hover:border-slate-500 transition-all';
+      btn.append(
+        label(sp.label, 'font-mono-tech text-[11px] font-semibold ' + (active ? 'text-sky-300' : 'text-slate-200')),
+        label(sp.desc, 'text-[10px] text-slate-400 truncate mt-0.5')
+      );
+      btn.addEventListener('click', function () {
+        state.specId = sp.id;
+        rebuildScene();
+      });
+      specWrap.appendChild(btn);
+    });
+  }
 
   // LOI Inspector
   const activePart = model.parts.find(function (p) { return p.partId === state.selectedPartId; }) || model.parts[0];
@@ -804,4 +1226,7 @@ function bindAbout() {
 canvas.addEventListener('contextmenu', event => event.preventDefault());
 bindAbout();
 window.lucide?.createIcons();
-if (initThree()) initCatalog().catch(showError);
+bindSidebarToggle();
+bind2DViewportEvents();
+webglReady = initThree();
+initCatalog().catch(showError);

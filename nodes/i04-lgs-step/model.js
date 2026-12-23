@@ -625,3 +625,211 @@ export function buildModel({ model, spec, createSmartMaterial, registerPart, cli
   registerPart('board', boardGroup);
   return new THREE.Group();
 }
+
+export function build2DSection({ model, spec }) {
+  const placement = spec.placement || 'low';
+  const depthMm = spec.depthMm || 65;
+  const stepMm = spec.stepMm || 100;
+  const boardMm = spec.boardMm || 12.5;
+  const isLow = placement === 'low';
+
+  // Scale: 1mm = 1.1px horizontally & vertically near floor step
+  const k = 1.1;
+  const xStep = 430; // RC floor step riser X
+  const yLowSlab = 520; // Lower RC slab top (FL±0)
+  const yHighSlab = yLowSlab - stepMm * k; // Upper RC slab top (FL+100 or +150)
+  const ySlabBot = 620;
+
+  const yTopSlab0 = 70;
+  const yTopSlab1 = 148;
+  const runH = 38; // WR-65 deep runner height (40mm * ~0.95)
+  const botRunH = 30;
+
+  const studW = depthMm * k;
+  const pb1W = boardMm * k;
+  const pb2W = pb1W * 2; // 25mm * k
+
+  // Horizontal positions of LGS stud & PB depending on placement
+  // Low placement: bottom runner is on lower slab, 25mm clear from step riser (so high-side PB 12.5x2 = 25mm fits flush in the 25mm gap!)
+  // High placement: bottom runner is on upper slab, cantilevered 18mm past step riser; low-side PB drops 18mm clear of step riser
+  const xStudL = isLow ? (xStep + 25 * k) : (xStep + 18 * k - studW);
+  const xStudR = xStudL + studW;
+  const xWallL = xStudL - pb2W;
+  const xWallR = xStudR + pb2W;
+
+  const yBotRunSeat = isLow ? yLowSlab : yHighSlab;
+  const yStudBot = yBotRunSeat - 2;
+  const yStudTop = yTopSlab1 + 11; // 10mm top clearance
+
+  // PB bottom elevations (+10mm clearance above respective slab)
+  const yPbLeftBot = isLow ? (yLowSlab - 10 * k) : (yHighSlab - 10 * k);
+  const yPbRightBot = yLowSlab - 10 * k;
+  const yPbTop = yTopSlab1 + 1;
+  const baseboardH = 60 * k;
+
+  function dimH(x1, x2, y, text, ey1, ey2) {
+    const mid = (x1 + x2) / 2;
+    let s = '';
+    if (ey1 !== undefined) s += `<line x1="${x1}" y1="${ey1}" x2="${x1}" y2="${y - 5}" stroke="#64748b" stroke-width="0.75"/>`;
+    if (ey2 !== undefined) s += `<line x1="${x2}" y1="${ey2}" x2="${x2}" y2="${y - 5}" stroke="#64748b" stroke-width="0.75"/>`;
+    s += `<line x1="${x1 - 4}" y1="${y}" x2="${x2 + 4}" y2="${y}" stroke="#334155" stroke-width="0.9"/>`;
+    s += `<line x1="${x1 - 3}" y1="${y + 3}" x2="${x1 + 3}" y2="${y - 3}" stroke="#0f172a" stroke-width="1.3"/>`;
+    s += `<line x1="${x2 - 3}" y1="${y + 3}" x2="${x2 + 3}" y2="${y - 3}" stroke="#0f172a" stroke-width="1.3"/>`;
+    s += `<text x="${mid}" y="${y - 6}" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="10.5" font-weight="600" fill="#0f172a">${text}</text>`;
+    return s;
+  }
+
+  function dimV(x, y1, y2, text, ex1, ex2, side = 'left') {
+    const mid = (y1 + y2) / 2;
+    let s = '';
+    const extDir = side === 'left' ? -5 : 5;
+    if (ex1 !== undefined) s += `<line x1="${ex1}" y1="${y1}" x2="${x + extDir}" y2="${y1}" stroke="#64748b" stroke-width="0.75"/>`;
+    if (ex2 !== undefined) s += `<line x1="${ex2}" y1="${y2}" x2="${x + extDir}" y2="${y2}" stroke="#64748b" stroke-width="0.75"/>`;
+    s += `<line x1="${x}" y1="${y1 - 4}" x2="${x}" y2="${y2 + 4}" stroke="#334155" stroke-width="0.9"/>`;
+    s += `<line x1="${x - 3}" y1="${y1 + 3}" x2="${x + 3}" y2="${y1 - 3}" stroke="#0f172a" stroke-width="1.3"/>`;
+    s += `<line x1="${x - 3}" y1="${y2 + 3}" x2="${x + 3}" y2="${y2 - 3}" stroke="#0f172a" stroke-width="1.3"/>`;
+    const tx = side === 'left' ? x - 8 : x + 8;
+    const anchor = side === 'left' ? 'end' : 'start';
+    s += `<text x="${tx}" y="${mid + 3.5}" text-anchor="${anchor}" font-family="JetBrains Mono, monospace" font-size="10.5" font-weight="600" fill="#0f172a">${text}</text>`;
+    return s;
+  }
+
+  function flMark(x, y, label, align = 'right') {
+    const dir = align === 'right' ? 1 : -1;
+    return `
+      <polygon points="${x},${y} ${x - 6},${y - 11} ${x + 6},${y - 11}" fill="#0f172a"/>
+      <line x1="${x}" y1="${y - 11}" x2="${x + dir * 78}" y2="${y - 11}" stroke="#0f172a" stroke-width="1"/>
+      <text x="${x + dir * 10}" y="${y - 15}" text-anchor="${align === 'right' ? 'start' : 'end'}" font-family="JetBrains Mono, monospace" font-size="10.5" font-weight="700" fill="#0f172a">${label}</text>
+    `;
+  }
+
+  function callout(x1, y1, x2, y2, text, align = 'start') {
+    const tx = align === 'start' ? x2 + 6 : x2 - 6;
+    return `
+      <circle cx="${x1}" cy="${y1}" r="2.6" fill="#0f172a"/>
+      <polyline points="${x1},${y1} ${x2},${y2}" fill="none" stroke="#334155" stroke-width="0.9"/>
+      <line x1="${x2}" y1="${y2}" x2="${align === 'start' ? x2 + 16 : x2 - 16}" y2="${y2}" stroke="#334155" stroke-width="0.9"/>
+      <text x="${align === 'start' ? x2 + 20 : x2 - 20}" y="${y2 + 3.5}" text-anchor="${align}" font-family="Noto Sans JP, sans-serif" font-size="10.5" font-weight="600" fill="#0f172a">${text}</text>
+    `;
+  }
+
+  // Bracing Y position
+  const yBrace = 305;
+  const yBreak = 250; // Intermediate break-line elevation
+
+  // Monolithic stepped lower RC slab polygon (left high, step riser at xStep, right low)
+  const lowerSlabPoly = `150,${yHighSlab} ${xStep},${yHighSlab} ${xStep},${yLowSlab} 740,${yLowSlab} 740,${ySlabBot} 150,${ySlabBot}`;
+
+  // Runner pin positions
+  const pinTopX = (xStudL + xStudR) / 2;
+  const pinBotX = isLow ? (xStudL + studW * 0.52) : (xStep - 22);
+
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 920 690" width="920" height="690" style="background:#ffffff; display:block;">
+    <defs>
+      <pattern id="rc-triple-i04" width="24" height="24" patternUnits="userSpaceOnUse" patternTransform="rotate(-45)">
+        <rect width="24" height="24" fill="#f1f5f9"/>
+        <line x1="0" y1="0" x2="0" y2="24" stroke="#64748b" stroke-width="0.85"/>
+        <line x1="3.2" y1="0" x2="3.2" y2="24" stroke="#64748b" stroke-width="0.65"/>
+        <line x1="6.4" y1="0" x2="6.4" y2="24" stroke="#64748b" stroke-width="0.85"/>
+      </pattern>
+      <pattern id="pb-hatch-i04" width="8" height="8" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+        <rect width="8" height="8" fill="#fefce8"/>
+        <line x1="0" y1="0" x2="0" y2="8" stroke="#ca8a04" stroke-width="0.45" opacity="0.55"/>
+      </pattern>
+    </defs>
+
+    <!-- Title Block -->
+    <text x="24" y="30" font-family="Noto Sans JP, sans-serif" font-size="14" font-weight="700" fill="#0f172a">I04 間仕切り壁 床段差納まり 断面詳細図（S=1:5相当）</text>
+    <text x="24" y="48" font-family="JetBrains Mono, monospace" font-size="10.5" fill="#475569">${spec.label} ｜ ${spec.desc}</text>
+    <rect x="678" y="16" width="218" height="36" rx="4" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1"/>
+    <text x="787" y="31" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="9.5" font-weight="700" fill="#0f172a">RC躯体実線・統一断面表示</text>
+    <text x="787" y="45" text-anchor="middle" font-family="Noto Sans JP, sans-serif" font-size="9" fill="#475569">${isLow ? '下段定着（25mm離隔＋PB通し）' : '上段定着（18mm持出し＋不陸吸収）'}</text>
+
+    <!-- Zone Labels -->
+    <text x="245" y="218" text-anchor="middle" font-family="Noto Sans JP, sans-serif" font-size="12" font-weight="700" fill="#64748b" letter-spacing="2">高床側（上段）</text>
+    <text x="645" y="218" text-anchor="middle" font-family="Noto Sans JP, sans-serif" font-size="12" font-weight="700" fill="#64748b" letter-spacing="2">低床側（下段）</text>
+
+    <!-- Upper RC Slab -->
+    <rect x="150" y="${yTopSlab0}" width="590" height="${yTopSlab1 - yTopSlab0}" fill="url(#rc-triple-i04)"/>
+    <line x1="150" y1="${yTopSlab1}" x2="740" y2="${yTopSlab1}" stroke="#0f172a" stroke-width="2.1"/>
+    <line x1="150" y1="${yTopSlab0}" x2="740" y2="${yTopSlab0}" stroke="#64748b" stroke-width="1" stroke-dasharray="6,3"/>
+
+    <!-- Lower Monolithic Stepped RC Slab -->
+    <polygon points="${lowerSlabPoly}" fill="url(#rc-triple-i04)"/>
+    <!-- Exposed concrete boundary = SOLID line -->
+    <polyline points="150,${yHighSlab} ${xStep},${yHighSlab} ${xStep},${yLowSlab} 740,${yLowSlab}" fill="none" stroke="#0f172a" stroke-width="2.2"/>
+    <line x1="150" y1="${ySlabBot}" x2="740" y2="${ySlabBot}" stroke="#64748b" stroke-width="1" stroke-dasharray="6,3"/>
+
+    <!-- Level Marks (FL) -->
+    ${flMark(215, yHighSlab, 'FL+' + stepMm, 'right')}
+    ${flMark(675, yLowSlab, 'FL±0', 'left')}
+    ${flMark(215, yTopSlab1, '上階スラブ下端', 'right')}
+
+    <!-- Top Deep Runner WR-65 -->
+    <polyline points="${xStudL - 2},${yTopSlab1 + runH} ${xStudL - 2},${yTopSlab1 + 1.5} ${xStudR + 2},${yTopSlab1 + 1.5} ${xStudR + 2},${yTopSlab1 + runH}" fill="none" stroke="#0f172a" stroke-width="2.4"/>
+    <!-- Top Concrete Pin -->
+    <line x1="${pinTopX}" y1="${yTopSlab1 - 18}" x2="${pinTopX}" y2="${yTopSlab1 + 7}" stroke="#dc2626" stroke-width="1.8"/>
+    <line x1="${pinTopX - 4}" y1="${yTopSlab1 + 6}" x2="${pinTopX + 4}" y2="${yTopSlab1 + 6}" stroke="#dc2626" stroke-width="2"/>
+
+    <!-- Vertical Stud WS-65 -->
+    <rect x="${xStudL + 1.5}" y="${yStudTop}" width="${studW - 3}" height="${yStudBot - yStudTop}" fill="#e2e8f0" stroke="#1e293b" stroke-width="1.6"/>
+    <!-- Stud Lip Lines -->
+    <line x1="${xStudL + 9}" y1="${yStudTop}" x2="${xStudL + 9}" y2="${yStudBot}" stroke="#64748b" stroke-width="0.9" stroke-dasharray="4,3"/>
+    <line x1="${xStudR - 9}" y1="${yStudTop}" x2="${xStudR - 9}" y2="${yStudBot}" stroke="#64748b" stroke-width="0.9" stroke-dasharray="4,3"/>
+
+    <!-- Horizontal Bracing C-19x10x1.2 + Spacer -->
+    <rect x="${xStudL + 16}" y="${yBrace - 11}" width="${studW - 32}" height="22" fill="#cbd5e1" stroke="#0f172a" stroke-width="1.5"/>
+    <line x1="${xStudL + 22}" y1="${yBrace - 11}" x2="${xStudL + 22}" y2="${yBrace - 5}" stroke="#0f172a" stroke-width="1.5"/>
+    <line x1="${xStudR - 22}" y1="${yBrace - 11}" x2="${xStudR - 22}" y2="${yBrace - 5}" stroke="#0f172a" stroke-width="1.5"/>
+    <rect x="${xStudL + 4}" y="${yBrace - 14}" width="11" height="28" fill="#94a3b8" stroke="#0f172a" stroke-width="1"/>
+    <rect x="${xStudR - 15}" y="${yBrace - 14}" width="11" height="28" fill="#94a3b8" stroke="#0f172a" stroke-width="1"/>
+
+    <!-- Bottom Runner WR-65 -->
+    <polyline points="${xStudL - 2},${yBotRunSeat - botRunH} ${xStudL - 2},${yBotRunSeat - 1.5} ${xStudR + 2},${yBotRunSeat - 1.5} ${xStudR + 2},${yBotRunSeat - botRunH}" fill="none" stroke="#0f172a" stroke-width="2.4"/>
+    <!-- Bottom Drive Pin -->
+    <line x1="${pinBotX}" y1="${yBotRunSeat - 7}" x2="${pinBotX}" y2="${yBotRunSeat + 18}" stroke="#dc2626" stroke-width="1.8"/>
+    <line x1="${pinBotX - 4}" y1="${yBotRunSeat - 6}" x2="${pinBotX + 4}" y2="${yBotRunSeat - 6}" stroke="#dc2626" stroke-width="2"/>
+
+    <!-- PB 12.5 x 2 Left (High Side) -->
+    <rect x="${xWallL}" y="${yPbTop}" width="${pb1W}" height="${yPbLeftBot - yPbTop}" fill="url(#pb-hatch-i04)" stroke="#475569" stroke-width="1.1"/>
+    <rect x="${xWallL + pb1W}" y="${yPbTop}" width="${pb1W}" height="${yPbLeftBot - yPbTop}" fill="url(#pb-hatch-i04)" stroke="#475569" stroke-width="1.1"/>
+    <!-- PB 12.5 x 2 Right (Low Side) -->
+    <rect x="${xStudR}" y="${yPbTop}" width="${pb1W}" height="${yPbRightBot - yPbTop}" fill="url(#pb-hatch-i04)" stroke="#475569" stroke-width="1.1"/>
+    <rect x="${xStudR + pb1W}" y="${yPbTop}" width="${pb1W}" height="${yPbRightBot - yPbTop}" fill="url(#pb-hatch-i04)" stroke="#475569" stroke-width="1.1"/>
+
+    <!-- Soft Baseboard (巾木 H=60) Left & Right -->
+    <rect x="${xWallL - 4}" y="${yHighSlab - baseboardH}" width="4" height="${baseboardH}" fill="#334155"/>
+    <rect x="${xWallR}" y="${yLowSlab - baseboardH}" width="4" height="${baseboardH}" fill="#334155"/>
+
+    <!-- Gap highlight callout zone -->
+    ${isLow
+      ? `<rect x="${xStep}" y="${yHighSlab}" width="${25 * k}" height="${stepMm * k}" fill="none" stroke="#2563eb" stroke-width="1.2" stroke-dasharray="3,2"/>`
+      : `<rect x="${xStep}" y="${yHighSlab}" width="${18 * k}" height="${stepMm * k}" fill="rgba(37,99,235,0.08)" stroke="#2563eb" stroke-width="1.2" stroke-dasharray="3,2"/>`
+    }
+
+    <!-- Intermediate Break-line -->
+    <path d="M ${xWallL - 22} ${yBreak} L ${(xWallL + xWallR)/2 - 12} ${yBreak} L ${(xWallL + xWallR)/2 - 5} ${yBreak - 8} L ${(xWallL + xWallR)/2 + 5} ${yBreak + 8} L ${(xWallL + xWallR)/2 + 12} ${yBreak} L ${xWallR + 22} ${yBreak}" fill="none" stroke="#ffffff" stroke-width="6"/>
+    <path d="M ${xWallL - 22} ${yBreak} L ${(xWallL + xWallR)/2 - 12} ${yBreak} L ${(xWallL + xWallR)/2 - 5} ${yBreak - 8} L ${(xWallL + xWallR)/2 + 5} ${yBreak + 8} L ${(xWallL + xWallR)/2 + 12} ${yBreak} L ${xWallR + 22} ${yBreak}" fill="none" stroke="#64748b" stroke-width="1.1"/>
+
+    <!-- Dimension Lines -->
+    ${dimH(xWallL, xWallR, 56, '壁厚 ' + (depthMm + boardMm * 4), yTopSlab0, yTopSlab0)}
+    ${dimH(xStudL, xStudR, 108, 'LGS-' + depthMm, yTopSlab1, yTopSlab1)}
+    ${dimV(115, yHighSlab, yLowSlab, '段差 ' + stepMm, 150, 150, 'left')}
+    ${dimV(xWallR + 48, yLowSlab - baseboardH, yLowSlab, '巾木 60', xWallR + 4, xWallR + 4, 'right')}
+    ${isLow
+      ? dimH(xStep, xStudL, yLowSlab + 44, '離隔 25', yLowSlab, yLowSlab)
+      : dimH(xStep, xStudR, yLowSlab + 44, '持出し・離隔 18', yLowSlab, yHighSlab)
+    }
+
+    <!-- Leader Callouts -->
+    ${callout(xStudR + 2, yTopSlab1 + 18, 600, 118, '上部ランナー WR-65(深溝) + ピン@900', 'start')}
+    ${callout(xStudR - 10, yStudTop + 2, 600, 168, 'スタッド上端逃げ 10mm', 'start')}
+    ${callout(xStudR - 8, yBrace, 600, 295, '振れ止め C-19×10×1.2 + スペーサー', 'start')}
+    ${callout(xWallR - pb1W/2, 370, 600, 365, 'PB 12.5×2重張り（下段+10mm止め）', 'start')}
+    ${isLow
+      ? callout(xStep + 14, yHighSlab + stepMm * k * 0.5, 195, 345, '25mm隙間に高床PB通し差込', 'end')
+      : callout(xStep + 9, yHighSlab + stepMm * k * 0.5, 600, 435, 'RC段差立面より18mm離隔(不陸吸収)', 'start')
+    }
+    ${callout(pinBotX, yBotRunSeat + 4, isLow ? 600 : 195, isLow ? 565 : 445, isLow ? '下部ランナー WR-65（下段定着）' : '下部ランナー WR-65（上段定着・18mm持出）', isLow ? 'start' : 'end')}
+  </svg>`;
+}

@@ -1,32 +1,136 @@
 {
-  "nodes": [
+  "groups": [
     {
-      "id": "s01-diaphragm",
-      "label": "01 S造 柱梁接合部"
+      "id": "structure",
+      "code": "S",
+      "label": "構造・躯体",
+      "subtitle": "S造・RC造・デッキ",
+      "accent": "sky",
+      "nodes": [
+        {
+          "id": "s01-diaphragm",
+          "code": "01",
+          "label": "S造 柱梁接合部",
+          "sub": "通しダイアフラム・高力ボルト"
+        },
+        {
+          "id": "s03-deck-beam",
+          "code": "03",
+          "label": "QLデッキ×大梁・小梁",
+          "sub": "直交/平行・小梁段差/フラット"
+        },
+        {
+          "id": "s06-rc-fg-beam",
+          "code": "06",
+          "label": "RC基礎外周梁",
+          "sub": "かぶり・ふかし・増し打ち"
+        },
+        {
+          "id": "s07-steel-stair",
+          "code": "07",
+          "label": "S造 現場鉄骨階段（1F〜+3m）",
+          "sub": "土間コン・RC小梁・□250柱・ささら・手摺"
+        }
+      ],
+      "reserved": [
+        {
+          "code": "S-04",
+          "label": "RC 柱梁接合部・配筋",
+          "tag": "予定"
+        },
+        {
+          "code": "S-05",
+          "label": "S造 ブレース・ガセット",
+          "tag": "予定"
+        }
+      ]
     },
     {
-      "id": "i02-lgs-wall",
-      "label": "02 LGS 壁（上下固定）"
+      "id": "exterior",
+      "code": "E",
+      "label": "外装・防水",
+      "subtitle": "外壁・開口・屋上",
+      "accent": "emerald",
+      "nodes": [
+        {
+          "id": "e03-roof-parapet",
+          "code": "E-03",
+          "label": "屋上パラペット・防水納まり",
+          "sub": "アスファルト/シート/ウレタン・笠木"
+        }
+      ],
+      "reserved": [
+        {
+          "code": "E-01",
+          "label": "ALC / ECP 外壁取合い",
+          "tag": "予定"
+        },
+        {
+          "code": "E-02",
+          "label": "サッシ廻り・水切り・シール",
+          "tag": "予定"
+        }
+      ]
     },
     {
-      "id": "s03-deck-beam",
-      "label": "03 QLデッキ×大梁"
+      "id": "interior",
+      "code": "I",
+      "label": "内装・仕上",
+      "subtitle": "床・壁・天井・見切り",
+      "accent": "amber",
+      "nodes": [
+        {
+          "id": "i02-lgs-wall",
+          "code": "02",
+          "label": "LGS 壁（上下固定）",
+          "sub": "65/90/100形・上端断熱"
+        },
+        {
+          "id": "i04-lgs-step",
+          "code": "04",
+          "label": "LGS 壁×RC床段差",
+          "sub": "上段/下段定着・100/150mm"
+        },
+        {
+          "id": "i05-floor-finish",
+          "code": "05",
+          "label": "床仕上げ（5仕様）",
+          "sub": "金鏝・タイル・ふかし・シート・石"
+        },
+        {
+          "id": "i07-ceiling",
+          "code": "07",
+          "label": "天井下地・仕上げ",
+          "sub": "石膏PB・システム・ケイカル"
+        }
+      ],
+      "reserved": [
+        {
+          "code": "I-05",
+          "label": "建具枠・巾木・見切り納まり",
+          "tag": "予定"
+        }
+      ]
     },
     {
-      "id": "i04-lgs-step",
-      "label": "04 LGS 壁×RC床段差"
-    },
-    {
-      "id": "i05-floor-finish",
-      "label": "05 床仕上げ（5仕様）"
-    },
-    {
-      "id": "s06-rc-fg-beam",
-      "label": "06 RC基礎外周梁"
-    },
-    {
-      "id": "i07-ceiling",
-      "label": "07 天井下地・仕上げ（3仕様）"
+      "id": "interface",
+      "code": "X",
+      "label": "異工種・設備取合い",
+      "subtitle": "貫通・区画・納まり干渉",
+      "accent": "violet",
+      "nodes": [],
+      "reserved": [
+        {
+          "code": "X-01",
+          "label": "設備スリーブ・梁貫通補強",
+          "tag": "予定"
+        },
+        {
+          "code": "X-02",
+          "label": "防火区画貫通処理",
+          "tag": "予定"
+        }
+      ]
     }
   ]
 }

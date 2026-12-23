@@ -1012,3 +1012,160 @@ export function buildModel({ model, spec, createSmartMaterial, registerPart, cli
 
   return new THREE.Group();
 }
+
+// --- 2D CAD Structural Section Drawing (QLデッキ × 鉄骨大梁・小梁 断面詳細図) ---
+export function build2DSection({ model, spec }) {
+  const ribH = spec.ribH || 75;
+  const slabTotalH = spec.slabTotalH || 130;
+  const coverH = slabTotalH - ribH;
+  const studH = spec.studH || 120;
+  const orient = spec.orientation || 'perp';
+  const hasSub = Boolean(spec.hasSubBeam);
+  const hasFlush = Boolean(spec.hasFlushSubBeam);
+
+  const k = 1.05;
+  const ySL0 = 155;                                   // SL ±0 (Concrete top)
+  const yDeckTop = ySL0 + coverH * k;                 // Rib crest
+  const yBeamTop = ySL0 + slabTotalH * k;             // Deck bottom = Beam top flange
+  const beamH = 260;
+  const beamW = 165;
+  const cx = 420;
+  const xL = 190;
+  const xR = 670;
+
+  function dimV(x, y1, y2, text, ex1, ex2, side = 'left') {
+    const mid = (y1 + y2) / 2;
+    const d = side === 'left' ? -1 : 1;
+    let s = '';
+    if (ex1 !== undefined) s += `<line x1="${ex1}" y1="${y1}" x2="${x + d * 5}" y2="${y1}" stroke="#64748b" stroke-width="0.75"/>`;
+    if (ex2 !== undefined) s += `<line x1="${ex2}" y1="${y2}" x2="${x + d * 5}" y2="${y2}" stroke="#64748b" stroke-width="0.75"/>`;
+    s += `<line x1="${x}" y1="${y1 - 4}" x2="${x}" y2="${y2 + 4}" stroke="#334155" stroke-width="0.9"/>`;
+    s += `<line x1="${x - 3}" y1="${y1 + 3}" x2="${x + 3}" y2="${y1 - 3}" stroke="#0f172a" stroke-width="1.3"/>`;
+    s += `<line x1="${x - 3}" y1="${y2 + 3}" x2="${x + 3}" y2="${y2 - 3}" stroke="#0f172a" stroke-width="1.3"/>`;
+    s += `<text x="${x + (side === 'left' ? -8 : 8)}" y="${mid + 4}" text-anchor="${side === 'left' ? 'end' : 'start'}" font-family="JetBrains Mono, monospace" font-size="11" font-weight="600" fill="#0f172a">${text}</text>`;
+    return s;
+  }
+  function levelMark(x, y, txt, datumX) {
+    return `
+      <line x1="${x}" y1="${y}" x2="${datumX}" y2="${y}" stroke="#0284c7" stroke-width="0.85" stroke-dasharray="6 3"/>
+      <polygon points="${x},${y} ${x - 6},${y - 9} ${x + 6},${y - 9}" fill="#ffffff" stroke="#0f172a" stroke-width="1.2"/>
+      <polygon points="${x},${y} ${x},${y - 9} ${x + 6},${y - 9}" fill="#0f172a"/>
+      <line x1="${x - 6}" y1="${y - 9}" x2="${x - 84}" y2="${y - 9}" stroke="#0f172a" stroke-width="1.0"/>
+      <text x="${x - 10}" y="${y - 12}" text-anchor="end" font-family="JetBrains Mono, Noto Sans JP, sans-serif" font-size="10" font-weight="700" fill="#0f172a">${txt}</text>`;
+  }
+  function callout(ax, ay, bx, by, cx2, title, sub, col = '#0f172a') {
+    const r = cx2 >= bx;
+    return `<g><circle cx="${ax}" cy="${ay}" r="2.5" fill="${col}"/><polyline points="${ax},${ay} ${bx},${by} ${cx2},${by}" fill="none" stroke="${col}" stroke-width="0.95"/>
+      <text x="${r ? bx + 5 : bx - 5}" y="${by - 4}" text-anchor="${r ? 'start' : 'end'}" font-family="Noto Sans JP, Noto Sans SC, sans-serif" font-size="11" font-weight="700" fill="${col}">${title}</text>
+      ${sub ? `<text x="${r ? bx + 5 : bx - 5}" y="${by + 11}" text-anchor="${r ? 'start' : 'end'}" font-family="JetBrains Mono, Noto Sans JP, sans-serif" font-size="9.5" fill="#475569">${sub}</text>` : ''}</g>`;
+  }
+
+  // Deck profile & concrete fill depending on orientation
+  let deckSvg = '';
+  if (orient === 'parallel') {
+    // Corrugated cross-section across width
+    let pts = `M ${xL},${yBeamTop} `;
+    for (let x = xL; x < xR - 40; x += 80) {
+      pts += `L ${x + 16},${yBeamTop} L ${x + 28},${yDeckTop} L ${x + 52},${yDeckTop} L ${x + 64},${yBeamTop} L ${x + 80},${yBeamTop} `;
+    }
+    const concPath = `M ${xL},${ySL0} L ${xR},${ySL0} L ${xR},${yBeamTop} ` +
+      pts.replace(`M ${xL},${yBeamTop} `, '') + ` Z`;
+    deckSvg = `
+      <rect x="${xL}" y="${ySL0}" width="${xR - xL}" height="${yBeamTop - ySL0}" fill="#f1f5f9"/>
+      <rect x="${xL}" y="${ySL0}" width="${xR - xL}" height="${yBeamTop - ySL0}" fill="url(#s03-rc-triple)"/>
+      <path d="${pts}" fill="none" stroke="#0369a1" stroke-width="3.2" stroke-linejoin="round"/>
+      <line x1="${xL}" y1="${ySL0}" x2="${xR}" y2="${ySL0}" stroke="#0f172a" stroke-width="2.2"/>`;
+  } else {
+    // Perpendicular or Flush-Sub: longitudinal deck profile resting on beam flange
+    deckSvg = `
+      <rect x="${xL}" y="${ySL0}" width="${xR - xL}" height="${yBeamTop - ySL0}" fill="#f1f5f9"/>
+      <rect x="${xL}" y="${ySL0}" width="${xR - xL}" height="${yBeamTop - ySL0}" fill="url(#s03-rc-triple)"/>
+      <line x1="${xL}" y1="${ySL0}" x2="${xR}" y2="${ySL0}" stroke="#0f172a" stroke-width="2.2"/>
+      <line x1="${xL}" y1="${yDeckTop}" x2="${xR}" y2="${yDeckTop}" stroke="#0369a1" stroke-width="1.6" stroke-dasharray="8 4"/>
+      <line x1="${xL}" y1="${yBeamTop}" x2="${xR}" y2="${yBeamTop}" stroke="#0369a1" stroke-width="3.2"/>
+      ${hasFlush ? `<line x1="${cx}" y1="${yDeckTop}" x2="${cx}" y2="${yBeamTop}" stroke="#b45309" stroke-width="2.4"/><rect x="${cx - 6}" y="${yBeamTop - 16}" width="12" height="16" fill="#fef3c7" stroke="#b45309" stroke-width="1.2"/>` : ''}`;
+  }
+
+  // Headed Stud Bolt (頭付きスタッド)
+  const studTopY = yBeamTop - studH * k;
+  const studSvg = `
+    <g>
+      <rect x="${cx - 5.5}" y="${studTopY + 8}" width="11" height="${yBeamTop - (studTopY + 8)}" fill="#334155" stroke="#0f172a" stroke-width="1.2"/>
+      <rect x="${cx - 10}" y="${studTopY}" width="20" height="8" rx="1.5" fill="#1e293b" stroke="#0f172a" stroke-width="1.2"/>
+      <path d="M ${cx - 9},${yBeamTop} L ${cx + 9},${yBeamTop} L ${cx + 6},${yBeamTop - 6} L ${cx - 6},${yBeamTop - 6} Z" fill="#d97706"/>
+    </g>`;
+
+  // Wire Mesh (φ6@150) near concrete top
+  const meshY = ySL0 + 26;
+  let meshSvg = `<line x1="${xL + 8}" y1="${meshY}" x2="${xR - 8}" y2="${meshY}" stroke="#0f172a" stroke-width="1.4"/>`;
+  for (let mx = xL + 26; mx <= xR - 20; mx += 44) {
+    meshSvg += `<circle cx="${mx}" cy="${meshY + 3.5}" r="2.2" fill="#0f172a"/>`;
+  }
+
+  // Steel H-Beam Section + Optional Dropped Sub-Beam (-150) with Cut-T
+  const tf = 14;
+  const tw = 11;
+  const beamSvg = `
+    <g>
+      <rect x="${cx - beamW / 2}" y="${yBeamTop}" width="${beamW}" height="${tf}" fill="#cbd5e1" stroke="#0f172a" stroke-width="2.0"/>
+      <rect x="${cx - tw / 2}" y="${yBeamTop + tf}" width="${tw}" height="${beamH - tf * 2}" fill="#cbd5e1" stroke="#0f172a" stroke-width="1.8"/>
+      <rect x="${cx - beamW / 2}" y="${yBeamTop + beamH - tf}" width="${beamW}" height="${tf}" fill="#cbd5e1" stroke="#0f172a" stroke-width="2.0"/>
+      ${hasSub ? `
+        <rect x="${cx + tw / 2}" y="${yBeamTop + 120}" width="135" height="90" fill="#e0f2fe" stroke="#0369a1" stroke-width="1.6"/>
+        <rect x="${cx + tw / 2}" y="${yBeamTop + 120}" width="135" height="10" fill="#93c5fd" stroke="#0369a1" stroke-width="1.4"/>
+        <rect x="${cx + tw / 2}" y="${yBeamTop + 200}" width="135" height="10" fill="#93c5fd" stroke="#0369a1" stroke-width="1.4"/>
+        <rect x="${cx + tw / 2 + 12}" y="${yBeamTop + 130}" width="18" height="70" fill="#fef3c7" stroke="#b45309" stroke-width="1.2"/>
+      ` : ''}
+    </g>`;
+
+  return `
+<svg viewBox="0 0 960 660" width="100%" height="100%" xmlns="http://www.w3.org/2000/svg" class="block select-none">
+  <defs>
+    <pattern id="s03-rc-triple" patternUnits="userSpaceOnUse" width="54" height="54">
+      <g stroke="#334155" stroke-width="1.15" opacity="0.72">
+        <path d="M -10,54 L 54,-10 M -10,0 L 0,-10 M 44,54 L 54,44"/>
+        <path d="M -5,54 L 54,-5 M -5,0 L 0,-5 M 49,54 L 54,49"/>
+        <path d="M 0,54 L 54,0"/>
+      </g>
+    </pattern>
+  </defs>
+
+  <rect x="0" y="0" width="960" height="660" fill="#f8fafc"/>
+  <rect x="10" y="10" width="940" height="640" fill="none" stroke="#cbd5e1" stroke-width="1.2"/>
+
+  <!-- Beam Centerline -->
+  <line x1="${cx}" y1="50" x2="${cx}" y2="610" stroke="#0284c7" stroke-width="0.9" stroke-dasharray="14 4 2.5 4"/>
+
+  ${deckSvg}
+  ${meshSvg}
+  ${studSvg}
+  ${beamSvg}
+
+  <!-- Left/Right Slab Break Lines -->
+  <path d="M ${xL},${ySL0 - 8} L ${xL},${(ySL0 + yBeamTop) / 2 - 6} L ${xL - 6},${(ySL0 + yBeamTop) / 2 - 2} L ${xL + 6},${(ySL0 + yBeamTop) / 2 + 2} L ${xL},${(ySL0 + yBeamTop) / 2 + 6} L ${xL},${yBeamTop + 8}" fill="none" stroke="#0f172a" stroke-width="1.4"/>
+  <path d="M ${xR},${ySL0 - 8} L ${xR},${(ySL0 + yBeamTop) / 2 - 6} L ${xR - 6},${(ySL0 + yBeamTop) / 2 - 2} L ${xR + 6},${(ySL0 + yBeamTop) / 2 + 2} L ${xR},${(ySL0 + yBeamTop) / 2 + 6} L ${xR},${yBeamTop + 8}" fill="none" stroke="#0f172a" stroke-width="1.4"/>
+
+  <!-- Levels & Dimensions -->
+  ${levelMark(106, ySL0, 'SL ±0', xL - 8)}
+  ${levelMark(106, yBeamTop, `鉄骨天端 -${slabTotalH}`, xL - 8)}
+  ${dimV(158, ySL0, yDeckTop, String(coverH), xL, xL, 'left')}
+  ${dimV(158, yDeckTop, yBeamTop, String(ribH), xL, xL, 'left')}
+  ${dimV(706, ySL0, yBeamTop, `総厚${slabTotalH}`, xR + 6, xR + 6, 'right')}
+  ${dimV(706, studTopY, yBeamTop, `H=${studH}`, cx + 10, xR + 6, 'right')}
+
+  <!-- Callouts -->
+  ${callout(cx, studTopY + 4, 520, 82, 745, `頭付きスタッド φ19×${studH}`, 'デッキ貫通アークスタッド溶接（合成梁）', '#b45309')}
+  ${callout(xR - 55, meshY, 725, 130, 935, '溶接金網 φ6@150', 'ひび割れ防止筋（かぶり30mm）', '#0f172a')}
+  ${callout(xR - 75, yBeamTop, 725, 315, 935, `QLデッキ QL99-${ribH}`, orient === 'parallel' ? '波方向∥大梁（重ね嵌合継手）' : (hasFlush ? '小梁天端揃え・2分割突き合わせ' : '波方向⊥大梁（掛り代50mm以上）'), '#0369a1')}
+  ${hasSub ? callout(cx + 60, yBeamTop + 160, 725, 455, 935, '小梁（天端-150）＋カットT', 'CT-150×150 ガセット高力ボルト定着', '#b45309') : callout(cx + 25, yBeamTop + 130, 725, 455, 935, '鉄骨大梁 H-400×200', 'フランジ上端デッキ定着・合成スラブ', '#0f172a')}
+
+  <!-- Title Block -->
+  <g transform="translate(680, 578)">
+    <rect x="0" y="0" width="260" height="62" fill="#ffffff" stroke="#0f172a" stroke-width="1.2"/>
+    <line x1="0" y1="22" x2="260" y2="22" stroke="#cbd5e1" stroke-width="0.9"/>
+    <text x="10" y="15" font-family="Noto Sans JP, sans-serif" font-size="11" font-weight="700" fill="#0f172a">S03 QLデッキ × 鉄骨梁 断面詳細図</text>
+    <text x="10" y="37" font-family="JetBrains Mono, sans-serif" font-size="9" fill="#334155">${spec.label}</text>
+    <text x="10" y="53" font-family="JetBrains Mono, monospace" font-size="8.5" fill="#64748b">UNIT: mm / SCALE: 1:5 / JASS 6</text>
+  </g>
+</svg>`;
+}
